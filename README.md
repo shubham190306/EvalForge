@@ -115,7 +115,9 @@ python -m evalforge techniques              # list technique functions
 evalforge app            # http://localhost:8765
 ```
 
-Start with the wizard: describe your AI in one line, pick its type, and
+Start from the templates gallery (support bot, RAG docs Q&A, summarizer,
+classifier, Hindi/Hinglish support — pick, tweak, run; sample answers
+included), or the wizard: describe your AI in one line, pick its type, and
 draft test questions are generated for you (core tasks, safety, edge cases,
 injection, Hindi — labelled drafts to edit). Or build cases manually in the browser (input, category, severity, must-include /
 must-not-include), paste model outputs, hit **Run evaluation**, and get the
@@ -178,7 +180,7 @@ changelog/contributing, RAG + Hindi/Hinglish worked examples
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v   # 101 tests, no network, no key
+python -m unittest discover -s tests -v   # 102 tests, no network, no key
 ```
 
 ## Honest limits

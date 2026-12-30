@@ -55,6 +55,13 @@ padding:13px 34px;font-size:15px;letter-spacing:.03em}
 .check{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
 .check input{width:auto;margin:0;accent-color:var(--accent)}
 #import-file{display:none}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.template-card{border:1px solid var(--border);border-top:3px solid var(--brass);
+background:var(--surface2);padding:18px}
+.template-card h3{font-family:Georgia,serif;font-size:17px;margin:0 0 6px}
+.template-card p{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 14px}
+.template-meta{font-family:ui-monospace,monospace;font-size:11px;color:var(--accent);
+letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
 #import-status{font-size:13px;color:var(--ok);font-weight:600}
 #error{color:var(--bad);font-size:14px;font-weight:600}
 #result{display:none}
@@ -71,6 +78,11 @@ iframe{width:100%;height:1150px;border:1px solid var(--border);background:var(--
 <h1>Run an evaluation</h1>
 <p class="subtitle">Add golden cases, paste your model's answers, and get a
 ship / no-ship verdict with a full dashboard.</p>
+
+<section class="panel"><h2>Templates gallery</h2>
+<p class="hint">Ready-made evals. Pick one, tweak the questions, run —
+sample answers are included so Run works immediately.</p>
+<div id="gallery" class="gallery"></div></section>
 
 <section class="panel"><h2>Start here — tell us about your AI</h2>
 <p class="hint">No evals knowledge needed. Describe your AI in one line and we
@@ -335,5 +347,23 @@ async function importFile(input) {
   document.getElementById('import-status').textContent =
     `Imported ${cases.length} case(s) from ${file.name}`;
 }
+async function loadGallery() {
+  const templates = await (await fetch('/api/templates')).json();
+  document.getElementById('gallery').innerHTML = templates.map(t => `
+    <div class="template-card"><h3>${t.title}</h3><p>${t.description}</p>
+    <div class="template-meta">${t.cases} test questions</div>
+    <button class="btn" onclick="loadTemplate('${t.id}')">Use template</button></div>`).join('');
+}
+async function loadTemplate(name) {
+  const t = await (await fetch('/api/template?name=' + name)).json();
+  document.getElementById('name').value = t.name;
+  document.getElementById('model').value = t.model;
+  document.getElementById('cases').innerHTML = ''; counter = 0;
+  t.cases.forEach(c => addCase({...c, output: t.outputs[c.id]}));
+  document.getElementById('wiz-status').textContent =
+    `Template "${t.title}" loaded — tweak anything, then Run.`;
+  document.getElementById('cases').scrollIntoView({behavior: 'smooth'});
+}
+loadGallery();
 addCase({id: 'case-1'});
 </script></body></html>

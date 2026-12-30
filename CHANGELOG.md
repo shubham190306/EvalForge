@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.0 — templates gallery
+- Five ready-made evals with sample answers: support bot, RAG docs,
+  summarizer, classifier, Hindi/Hinglish support. All SHIP on samples.
+
 ## 3.0.0 — plain-English results
 - explain_run(): headline verdict, weakest/strongest areas, most common
   problem, trend vs previous run, cost per good answer, next step.

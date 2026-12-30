@@ -333,3 +333,13 @@ class TestExplainRun(unittest.TestCase):
         text2 = explain_run(good, previous=bad)
         self.assertIn("ready to ship", text2["headline"])
         self.assertTrue(any("better" in b for b in text2["bullets"]))
+
+
+class TestTemplatesGallery(unittest.TestCase):
+    def test_templates(self):
+        from evalforge.webapp import TEMPLATES, list_templates, run_payload, INPUT_PAGE
+        self.assertEqual(len(list_templates()), 5)
+        for template in TEMPLATES.values():
+            result = run_payload(template)
+            self.assertEqual(result["decision"], "SHIP", template["title"])
+        self.assertIn("Templates gallery", INPUT_PAGE)
