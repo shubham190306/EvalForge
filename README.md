@@ -109,6 +109,21 @@ python -m evalforge techniques              # list technique functions
 - **Flaky-case detection** — `run_repeated(cases, target, repeats=5)`: per-case pass rate/variance, flaky list, run spread. A case passing 6/10 is flaky, not passing.
 - **Judge security** — outputs are untrusted: PII redacted before judge APIs, prompt-injection attempts detected and auto-failed, output wrapped as data-not-instructions.
 
+## Dashboard UI (v2.5)
+
+One self-contained HTML file — no server, no CDN, no dependencies:
+
+```bash
+evalforge dashboard --db runs.db --out dashboard.html   # from experiment store
+evalforge dashboard --runs run1.json run2.json          # from saved runs
+evalforge dashboard --db runs.db --serve 8765           # local server
+```
+
+Ship-gate verdict, parameter cards, pass-rate trend vs the 85% gate line,
+category bars, run history, filterable failure explorer, and a human
+annotation queue whose labels export as JSON for judge calibration.
+Demo: `examples/dashboard.html` (synthetic data).
+
 ## Tier 3 distribution (v2.4)
 
 PyPI-ready packaging (`evalforge-evals`), composite GitHub Action with PR
@@ -147,7 +162,7 @@ changelog/contributing, RAG + Hindi/Hinglish worked examples
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v   # 93 tests, no network, no key
+python -m unittest discover -s tests -v   # 95 tests, no network, no key
 ```
 
 ## Honest limits

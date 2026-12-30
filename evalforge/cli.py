@@ -78,6 +78,13 @@ def main(argv=None) -> int:
     p = sub.add_parser("import-traces", help="import production traces as eval events")
     p.add_argument("--traces", required=True)
 
+    p = sub.add_parser("dashboard", help="generate/serve the dashboard UI")
+    p.add_argument("--db", help="RunStore SQLite db to read runs from")
+    p.add_argument("--name", help="eval name filter for --db")
+    p.add_argument("--runs", nargs="*", default=[], help="saved run JSON files")
+    p.add_argument("--out", default="dashboard.html")
+    p.add_argument("--serve", type=int, metavar="PORT", help="serve instead of writing")
+
     sub.add_parser("demo", help="run the bundled synthetic support-bot demo")
     args = parser.parse_args(argv)
 
@@ -154,6 +161,23 @@ def main(argv=None) -> int:
         events = import_traces(args.traces)
         print(json.dumps(events, indent=2))
         print(f"{len(events)} trace events imported")
+        return 0
+    if args.cmd == "dashboard":
+        from .dashboard import write_dashboard, serve_dashboard
+        runs = [RunResult.load(path) for path in args.runs]
+        if args.db:
+            from .scale import RunStore
+            store = RunStore(args.db)
+            runs += [store.get_run(r["id"]) for r in
+                     reversed(store.list_runs(name=args.name, limit=100))]
+        if not runs:
+            print("no runs found: pass --runs run.json or --db runs.db")
+            return 2
+        if args.serve:
+            serve_dashboard(runs, port=args.serve)
+            return 0
+        out = write_dashboard(runs, args.out)
+        print(f"dashboard written to {out} ({len(runs)} runs)")
         return 0
     if args.cmd == "demo":
         from examples.demo import run_demo

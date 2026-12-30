@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.0 — dashboard UI
+- Self-contained HTML dashboard: gate verdict, trend chart, category bars,
+  run history, failure explorer, human annotation queue with label export.
+  CLI `evalforge dashboard` (generate or `--serve`).
+
 ## 2.4.0 — distribution
 - PyPI-ready packaging as `evalforge-evals` (plain `evalforge` on PyPI is an
   unrelated project); import name stays `evalforge`.

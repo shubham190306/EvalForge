@@ -233,3 +233,25 @@ class TestPrComment(unittest.TestCase):
         self.assertIn("EvalForge gate:", text)
         self.assertIn("vs baseline", text)
         self.assertIn("c1", text)
+
+
+class TestDashboard(unittest.TestCase):
+    def test_render_dashboard(self):
+        from evalforge import render_dashboard
+        run = run_eval(cases(2), outputs={"c0": GOOD, "c1": "no"},
+                       judge=HeuristicJudge(), name="bot", model="v1")
+        page = render_dashboard([run])
+        self.assertIn("EvalForge", page)
+        self.assertIn("NO-SHIP", page)
+        self.assertIn("Human annotation queue", page)
+        self.assertIn("exportLabels", page)
+
+    def test_dashboard_cli(self):
+        with tempfile.TemporaryDirectory() as d:
+            run_path = Path(d) / "run.json"
+            run_eval(cases(1), outputs={"c0": GOOD}, judge=HeuristicJudge(),
+                     name="bot").save(run_path)
+            out = Path(d) / "dash.html"
+            self.assertEqual(cli_main(["dashboard", "--runs", str(run_path),
+                                       "--out", str(out)]), 0)
+            self.assertIn("SHIP", out.read_text())

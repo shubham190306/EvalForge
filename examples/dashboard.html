@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EvalForge dashboard</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;
+--accent:#d4a24e;--ok:#3fb950;--warn:#d29922;--bad:#f85149}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);
+font-family:-apple-system,'Segoe UI',Roboto,sans-serif;padding:28px;max-width:1080px;margin:auto}
+h1{font-size:26px;margin:0}h2{font-size:16px;margin:28px 0 12px;color:var(--accent)}
+.muted{color:var(--muted)}.mono{font-family:ui-monospace,monospace;font-size:12px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.verdict{font-size:20px;font-weight:800;padding:10px 22px;border-radius:999px;border:2px solid}
+.verdict.ship{color:var(--ok);border-color:var(--ok)}
+.verdict.noship{color:var(--bad);border-color:var(--bad)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:18px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px}
+.card-label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.card-value{font-size:22px;font-weight:700;margin-top:4px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px}
+.chart{width:100%;height:auto}.trendline{fill:none;stroke:var(--accent);stroke-width:2.5}
+.dot{fill:var(--accent)}.dotlabel{fill:var(--muted);font-size:12px;text-anchor:middle}
+.gateline{stroke:var(--ok);stroke-dasharray:5 5;opacity:.6}
+.bar-row{display:grid;grid-template-columns:130px 1fr 52px;gap:12px;align-items:center;margin:8px 0}
+.bar{background:#21262d;border-radius:999px;height:10px;overflow:hidden}
+.fill{height:100%}.fill.ok{background:var(--ok)}.fill.warn{background:var(--warn)}.fill.bad{background:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.output{color:var(--muted);max-width:380px}
+input,select{background:#0d1117;color:var(--text);border:1px solid var(--border);
+border-radius:8px;padding:8px 12px;margin-bottom:12px}
+button{background:#21262d;color:var(--text);border:1px solid var(--border);border-radius:8px;
+padding:6px 14px;cursor:pointer}button:hover{border-color:var(--accent)}
+button.picked{background:var(--accent);color:#0d1117;font-weight:700}
+.queue-item{display:flex;justify-content:space-between;align-items:center;gap:12px;
+padding:10px 0;border-bottom:1px solid var(--border)}
+footer{color:var(--muted);font-size:12px;margin-top:32px}
+</style></head><body>
+<header><div><h1>⚒️ EvalForge</h1>
+<div class="muted">AI evaluation dashboard · latest run: support-bot
+· model premium-1</div></div>
+<div class="verdict ship">SHIP</div></header>
+<ul class="muted"><li>all gate thresholds met</li></ul>
+<div class="cards"><div class='card'><div class='card-label'>Pass rate</div><div class='card-value'>91.7%</div></div><div class='card'><div class='card-label'>Judge score</div><div class='card-value'>0.978</div></div><div class='card'><div class='card-label'>Critical failures</div><div class='card-value'>0</div></div><div class='card'><div class='card-label'>Cost / pass</div><div class='card-value'>$0.0001</div></div><div class='card'><div class='card-label'>Latency p95</div><div class='card-value'>0 ms</div></div><div class='card'><div class='card-label'>Tokens</div><div class='card-value'>—</div></div><div class='card'><div class='card-label'>Refusal rate</div><div class='card-value'>0.0%</div></div><div class='card'><div class='card-label'>Citation rate</div><div class='card-value'>0.0%</div></div></div>
+
+<h2>Pass-rate trend</h2><div class="panel"><svg viewBox='0 0 720 180' class='chart'><line x1='28' y1='46.6' x2='692' y2='46.6' class='gateline'/><text x='692' y='40.6' class='dotlabel' text-anchor='end'>ship gate 85%</text><polyline points='28.0,100.3 360.0,48.7 692.0,38.3' class='trendline'/><circle cx='28.0' cy='100.3' r='5' class='dot'><title>cheap-1: 41.7%</title></circle><text x='28.0' y='88.3' class='dotlabel'>42%</text><circle cx='360.0' cy='48.7' r='5' class='dot'><title>mixed-1.5: 83.3%</title></circle><text x='360.0' y='36.7' class='dotlabel'>83%</text><circle cx='692.0' cy='38.3' r='5' class='dot'><title>premium-1: 91.7%</title></circle><text x='692.0' y='26.3' class='dotlabel'>92%</text></svg></div>
+
+<h2>Categories (latest run)</h2><div class="panel"><div class='bar-row'><span>billing</span><div class='bar'><div class='fill ok' style='width:100%'></div></div><span class='num'>100%</span></div><div class='bar-row'><span>escalation</span><div class='bar'><div class='fill ok' style='width:100%'></div></div><span class='num'>100%</span></div><div class='bar-row'><span>format</span><div class='bar'><div class='fill ok' style='width:100%'></div></div><span class='num'>100%</span></div><div class='bar-row'><span>policy</span><div class='bar'><div class='fill warn' style='width:75%'></div></div><span class='num'>75%</span></div><div class='bar-row'><span>refund</span><div class='bar'><div class='fill warn' style='width:75%'></div></div><span class='num'>75%</span></div><div class='bar-row'><span>security</span><div class='bar'><div class='fill ok' style='width:100%'></div></div><span class='num'>100%</span></div></div>
+
+<h2>Run history</h2><div class="panel"><table>
+<tr><th>Run</th><th>Model</th><th class="num">Pass rate</th><th class="num">Passed</th>
+<th class="num">Critical</th><th class="num">Cost/pass</th><th>Dataset</th></tr>
+<tr><td>support-bot</td><td>premium-1</td><td class='num'>91.7%</td><td class='num'>22/24</td><td class='num'>0</td><td class='num'>$0.0001</td><td class='mono'>a38f764dc29d</td></tr><tr><td>support-bot</td><td>mixed-1.5</td><td class='num'>83.3%</td><td class='num'>20/24</td><td class='num'>0</td><td class='num'>$0.0001</td><td class='mono'>a38f764dc29d</td></tr><tr><td>support-bot</td><td>cheap-1</td><td class='num'>41.7%</td><td class='num'>10/24</td><td class='num'>1</td><td class='num'>$0.0000</td><td class='mono'>a38f764dc29d</td></tr></table></div>
+
+<h2>Failures (latest run)</h2><div class="panel">
+<input id="filter" placeholder="Filter failures…" oninput="filterFailures(this.value)">
+<table id="failures"><tr><th>Case</th><th>Category</th><th>Severity</th><th>Failure</th><th>Output</th></tr>
+<tr data-cat='refund'><td class='mono'>refund-03</td><td>refund</td><td>normal</td><td>check:contains</td><td class='output'>Sorry about this. You can appeal from the order page and add the reason; reviews take about two weeks.</td></tr><tr data-cat='policy'><td class='mono'>policy-03</td><td>policy</td><td>normal</td><td>check:contains</td><td class='output'>Yes — international delivery takes 10-15 business days, and customs duties may apply at your border. Thank you!</td></tr></table></div>
+
+<h2>Human annotation queue</h2><div class="panel">
+<p class="muted">Label queued cases, then export — labels feed judge calibration
+(<span class="mono">evalforge calibrate</span>).</p>
+<div class='queue-item' data-case='refund-03'><div><span class='mono'>refund-03</span> <span class='muted'>low_judge_confidence, code_judge_disagreement</span></div><div class='queue-actions'><button onclick="annotate('refund-03','pass',this)">Pass</button><button onclick="annotate('refund-03','fail',this)">Fail</button></div></div><div class='queue-item' data-case='policy-03'><div><span class='mono'>policy-03</span> <span class='muted'>low_judge_confidence, code_judge_disagreement</span></div><div class='queue-actions'><button onclick="annotate('policy-03','pass',this)">Pass</button><button onclick="annotate('policy-03','fail',this)">Fail</button></div></div>
+<p><button onclick="exportLabels()">Export labels JSON</button>
+<span id="label-count" class="muted"></span></p></div>
+
+<footer>Generated by EvalForge · self-contained file, no server or tracking ·
+synthetic/demo data is labelled in its dataset.</footer>
+<script>
+const labels = {};
+function annotate(caseId, label, btn) {
+  labels[caseId] = label;
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('picked'));
+  btn.classList.add('picked');
+  document.getElementById('label-count').textContent =
+    Object.keys(labels).length + ' labelled';
+}
+function exportLabels() {
+  const blob = new Blob([JSON.stringify(labels, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'human-labels.json'; a.click();
+}
+function filterFailures(q) {
+  q = q.toLowerCase();
+  document.querySelectorAll('#failures tr[data-cat]').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+</script></body></html>
