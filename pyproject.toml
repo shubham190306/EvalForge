@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "evalforge-evals"
-version = "2.5.0"
+version = "2.5.1"
 description = "Zero-dependency AI evaluation harness: golden datasets, code checks, LLM-as-judge, ship gate, model comparison, online sampling, human-review queues"
 readme = "README.md"
 requires-python = ">=3.10"

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.1 — professional dashboard redesign
+- SaaS-grade UI: KPI cards with run-over-run deltas, status pills,
+  failure taxonomy, refined trend chart and typography.
+
 ## 2.5.0 — dashboard UI
 - Self-contained HTML dashboard: gate verdict, trend chart, category bars,
   run history, failure explorer, human annotation queue with label export.
