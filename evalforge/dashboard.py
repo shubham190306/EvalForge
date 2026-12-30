@@ -87,7 +87,7 @@ def render_dashboard(runs: list[RunResult], title: str = "EvalForge") -> str:
         f"<td class='num'>{r.pass_rate:.1%}</td>"
         f"<td class='num'>{r.passed_count} / {r.total}</td>"
         f"<td class='num'>{r.critical_failures}</td>"
-        f"<td class='num'>${r.cost_per_pass:.4f}</td>"
+        f"<td class='num'>${(r.cost_per_pass or 0):.4f}</td>"
         f"<td class='mono muted'>{_esc(r.dataset_fingerprint)}</td></tr>"
         for r in reversed(runs))
 
@@ -129,9 +129,9 @@ def render_dashboard(runs: list[RunResult], title: str = "EvalForge") -> str:
              _delta(latest.critical_failures,
                     previous.critical_failures if previous else None,
                     invert=True, fmt="{:+.0f}")),
-            ("Cost per pass", f"${latest.cost_per_pass:.4f}",
-             _delta(latest.cost_per_pass,
-                    previous.cost_per_pass if previous else None,
+            ("Cost per pass", f"${(latest.cost_per_pass or 0):.4f}",
+             _delta(latest.cost_per_pass or 0,
+                    (previous.cost_per_pass or 0) if previous else None,
                     invert=True, fmt="{:+.4f}")),
             ("Latency p95", f"{p.get('latency_p95_ms', 0):.0f} ms",
              _delta(p.get("latency_p95_ms", 0), prev_p.get("latency_p95_ms"),

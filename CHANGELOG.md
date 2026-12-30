@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.9.0 — connect model
+- Web app: connect OpenAI-compatible/Anthropic/Gemini/Ollama, EvalForge
+  asks every case in parallel and scores; key session-only, never stored.
+
 ## 2.8.0 — easy mode
 - Plain-language wizard + auto-generated draft cases per AI type
   (support/RAG/summariser/classifier/general), labelled generated-draft.

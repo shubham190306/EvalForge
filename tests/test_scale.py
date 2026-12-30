@@ -291,3 +291,29 @@ class TestEasyMode(unittest.TestCase):
         self.assertIn("shoe", result["name"])
         self.assertIn("Generate my test questions", INPUT_PAGE)
         self.assertEqual(generate_cases("x", "unknown")["kind"], "general")
+
+
+class TestConnectModel(unittest.TestCase):
+    def test_connected_run_fake_transport(self):
+        from evalforge.webapp import run_connected_payload, INPUT_PAGE
+        def fake(url, headers, payload):
+            self.assertIn("Bearer test-key", headers["Authorization"])
+            return {"choices": [{"message": {"content":
+                    "Sorry, your refund is approved and sent to your bank. Thank you!"}}],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 12}}
+        result = run_connected_payload(
+            {"name": "t", "provider": "openai", "model": "gpt-4o-mini",
+             "api_key": "test-key",
+             "cases": [{"id": "c1", "input": "refund?",
+                        "must_include": "approved, bank"}]},
+            transport=fake)
+        self.assertEqual(result["decision"], "SHIP")
+        self.assertIn("approved", result["outputs"]["c1"])
+        self.assertNotIn("test-key", json.dumps(result))
+        self.assertIn("Ask model", INPUT_PAGE)
+
+    def test_connected_requires_key_except_ollama(self):
+        from evalforge.webapp import run_connected_payload
+        result = run_connected_payload(
+            {"provider": "anthropic", "cases": [{"id": "c", "input": "hi"}]})
+        self.assertIn("error", result)

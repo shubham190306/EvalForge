@@ -107,6 +107,31 @@ correct answer needs. Mark safety questions <b>critical</b> — one failure bloc
 <p class="hint">Paste what your AI answered for each question.</p>
 <div id="outputs"></div></section>
 
+<section class="panel"><h2>Connect your AI (optional)</h2>
+<p class="hint">Instead of pasting answers, let EvalForge ask your model every
+question itself. Your key is used for this run only — never saved or logged.
+Ollama runs locally and needs no key.</p>
+<div class="row">
+<div><label>Provider</label><select id="provider" onchange="providerChanged()">
+<option value="openai">OpenAI-compatible (OpenAI, Groq, Together…)</option>
+<option value="anthropic">Anthropic (Claude)</option>
+<option value="gemini">Google Gemini</option>
+<option value="ollama">Ollama (local, free)</option>
+</select></div>
+<div><label>Model name</label><input id="connect-model" placeholder="gpt-4o-mini"></div>
+</div>
+<div class="row">
+<div><label>API key</label><input id="api-key" type="password" autocomplete="off"
+placeholder="Used for this run only"></div>
+<div><label>Base URL (optional)</label><input id="base-url"
+placeholder="https://api.openai.com/v1"></div>
+</div>
+<label>System prompt (optional)</label>
+<input id="system-prompt" placeholder="You are a helpful support assistant…">
+<button class="btn btn-primary" onclick="runConnected()">Ask model &amp; run</button>
+<span id="connect-status" style="margin-left:12px;color:var(--muted);font-size:13px"></span>
+</section>
+
 <div class="actions">
 <button class="btn btn-primary" onclick="runEval()">Run evaluation</button>
 <label class="check"><input type="checkbox" id="save" checked>
@@ -202,21 +227,54 @@ async function loadSample() {
   document.getElementById('cases').innerHTML = ''; counter = 0;
   sample.cases.forEach(c => addCase({...c, output: sample.outputs[c.id]}));
 }
-async function runEval() {
+function providerChanged() {
+  const p = document.getElementById('provider').value;
+  const defaults = {openai: ['gpt-4o-mini', 'https://api.openai.com/v1'],
+    anthropic: ['claude-sonnet-4-5', ''], gemini: ['gemini-2.0-flash', ''],
+    ollama: ['llama3.1', 'http://localhost:11434']};
+  document.getElementById('connect-model').placeholder = defaults[p][0];
+  document.getElementById('base-url').placeholder = defaults[p][1] || 'default';
+  document.getElementById('api-key').disabled = (p === 'ollama');
+}
+async function runConnected() {
   const error = document.getElementById('error'); error.textContent = '';
-  const res = await fetch('/api/run', {method: 'POST',
-    headers: {'Content-Type': 'application/json'}, body: JSON.stringify(collect())});
+  const status = document.getElementById('connect-status');
+  status.textContent = 'Asking your model every question…';
+  const payload = {...collect(),
+    provider: document.getElementById('provider').value,
+    model: document.getElementById('connect-model').value.trim() ||
+           document.getElementById('model').value,
+    api_key: document.getElementById('api-key').value,
+    base_url: document.getElementById('base-url').value.trim(),
+    system_prompt: document.getElementById('system-prompt').value};
+  const res = await fetch('/api/run-connected', {method: 'POST',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
   const data = await res.json();
+  status.textContent = '';
   if (data.error) { error.textContent = data.error; return; }
+  if (data.outputs) document.querySelectorAll('#outputs textarea').forEach(t => {
+    if (data.outputs[t.dataset.caseId] !== undefined)
+      t.value = data.outputs[t.dataset.caseId];
+  });
+  showResult(data);
+}
+function showResult(data) {
   document.getElementById('result').style.display = 'block';
-  document.getElementById('verdict').textContent =
-    data.decision;
+  document.getElementById('verdict').textContent = data.decision;
   document.getElementById('summary').textContent =
     `${(data.pass_rate * 100).toFixed(1)}% pass (${data.passed}/${data.total}) · ` +
     `${data.critical_failures} critical failure(s) · ${data.reasons.join('; ')}` +
     (data.saved_run_id ? ` · saved as run #${data.saved_run_id} (${data.history_runs} in history)` : '');
   document.getElementById('dashboard').srcdoc = data.dashboard_html;
   document.getElementById('result').scrollIntoView({behavior: 'smooth'});
+}
+async function runEval() {
+  const error = document.getElementById('error'); error.textContent = '';
+  const res = await fetch('/api/run', {method: 'POST',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify(collect())});
+  const data = await res.json();
+  if (data.error) { error.textContent = data.error; return; }
+  showResult(data);
 }
 function parseCsv(text) {
   const rows = []; let row = [], cell = '', quoted = false;

@@ -139,6 +139,116 @@ def generate_cases(description: str, kind: str = "support") -> dict:
             "note": "Draft cases generated from templates — edit before trusting."}
 
 
+# ---------------------------------------------------------- connect model
+def _provider_target(provider: str, model: str, api_key: str,
+                     base_url: str = "", system_prompt: str = "",
+                     transport=None):
+    """Callable(input)->{output, usage} for a connected model.
+
+    The API key is used only for these requests: never stored, logged,
+    returned, or written to the run history.
+    """
+    from .scale import _http_json, ollama_target
+    transport = transport or _http_json
+    provider = (provider or "openai").lower()
+    if provider == "ollama":
+        return ollama_target(model=model or "llama3.1",
+                             base_url=base_url or "http://localhost:11434",
+                             transport=transport)
+    if provider == "anthropic":
+        def anthropic_target(text: str) -> dict:
+            payload = {"model": model or "claude-sonnet-4-5", "max_tokens": 1024,
+                       "messages": [{"role": "user", "content": text}]}
+            if system_prompt:
+                payload["system"] = system_prompt
+            resp = transport("https://api.anthropic.com/v1/messages",
+                             {"x-api-key": api_key,
+                              "anthropic-version": "2023-06-01"}, payload)
+            usage = resp.get("usage", {})
+            return {"output": "".join(b.get("text", "")
+                                      for b in resp.get("content", [])),
+                    "usage": {"prompt_tokens": usage.get("input_tokens", 0),
+                              "completion_tokens": usage.get("output_tokens", 0)}}
+        return anthropic_target
+    if provider == "gemini":
+        def gemini_target(text: str) -> dict:
+            model_name = model or "gemini-2.0-flash"
+            payload = {"contents": [{"parts": [{"text": text}]}]}
+            if system_prompt:
+                payload["systemInstruction"] = {"parts": [{"text": system_prompt}]}
+            resp = transport(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+                {"x-goog-api-key": api_key}, payload)
+            usage = resp.get("usageMetadata", {})
+            return {"output": resp["candidates"][0]["content"]["parts"][0]["text"],
+                    "usage": {"prompt_tokens": usage.get("promptTokenCount", 0),
+                              "completion_tokens": usage.get("candidatesTokenCount", 0)}}
+        return gemini_target
+    # OpenAI-compatible (OpenAI, Groq, Together, local servers, ...)
+    def openai_target(text: str) -> dict:
+        messages = ([{"role": "system", "content": system_prompt}]
+                    if system_prompt else [])
+        messages.append({"role": "user", "content": text})
+        resp = transport(
+            (base_url or "https://api.openai.com/v1").rstrip("/") + "/chat/completions",
+            {"Authorization": f"Bearer {api_key}"},
+            {"model": model or "gpt-4o-mini", "messages": messages})
+        usage = resp.get("usage", {})
+        return {"output": resp["choices"][0]["message"]["content"],
+                "usage": {"prompt_tokens": usage.get("prompt_tokens", 0),
+                          "completion_tokens": usage.get("completion_tokens", 0)}}
+    return openai_target
+
+
+def run_connected_payload(payload: dict, store=None, transport=None) -> dict:
+    """Ask the connected model every case, then score. Key never persisted."""
+    from .scale import run_eval_parallel
+    provider = str(payload.get("provider") or "openai")
+    api_key = str(payload.get("api_key") or "")
+    if provider != "ollama" and not api_key:
+        return {"error": "Enter your API key (it is used for this run only, never saved)."}
+    # Reuse case parsing from run_payload by building cases the same way.
+    probe = run_payload({**payload, "outputs": {}}, store=None)
+    if "error" in probe:
+        return probe
+    cases = []
+    for raw in payload.get("cases", []):
+        rubric = {}
+        if raw.get("must_include"):
+            rubric["must_include"] = [x.strip() for x in str(raw["must_include"]).split(",") if x.strip()]
+        if raw.get("must_not_include"):
+            rubric["must_not_include"] = [x.strip() for x in str(raw["must_not_include"]).split(",") if x.strip()]
+        checks = ([{"type": "contains", "values": rubric["must_include"]}]
+                  if rubric.get("must_include") else [])
+        cases.append(EvalCase(
+            id=str(raw.get("id") or f"case-{len(cases) + 1}"),
+            input=str(raw.get("input", "")),
+            category=str(raw.get("category") or "general"),
+            severity="critical" if raw.get("severity") == "critical" else "normal",
+            source=str(raw.get("source") or "expert"),
+            expected=raw.get("expected") or None, rubric=rubric, checks=checks))
+    target = _provider_target(provider, str(payload.get("model") or ""), api_key,
+                              str(payload.get("base_url") or ""),
+                              str(payload.get("system_prompt") or ""), transport)
+    model_label = str(payload.get("model") or provider)
+    run = run_eval_parallel(cases, target, judge=HeuristicJudge(),
+                            name=str(payload.get("name") or "web-eval"),
+                            model=model_label, max_workers=8, retries=1,
+                            backoff_seconds=0.5)
+    gate = evaluate_gate(run)
+    history, saved_id = [run], None
+    if store is not None and payload.get("save", True):
+        saved_id = store.save_run(run)
+        history = [store.get_run(r["id"]) for r in
+                   reversed(store.list_runs(name=run.name, limit=100))]
+    return {"pass_rate": run.pass_rate, "passed": run.passed_count,
+            "total": run.total, "critical_failures": run.critical_failures,
+            "decision": gate.decision, "reasons": gate.reasons,
+            "saved_run_id": saved_id, "history_runs": len(history),
+            "outputs": {c.case_id: c.output for c in run.cases},
+            "dashboard_html": render_dashboard(history)}
+
+
 SAMPLE = {
     "name": "support-bot", "model": "my-model-v1",
     "cases": [
@@ -265,6 +375,31 @@ correct answer needs. Mark safety questions <b>critical</b> — one failure bloc
 <p class="hint">Paste what your AI answered for each question.</p>
 <div id="outputs"></div></section>
 
+<section class="panel"><h2>Connect your AI (optional)</h2>
+<p class="hint">Instead of pasting answers, let EvalForge ask your model every
+question itself. Your key is used for this run only — never saved or logged.
+Ollama runs locally and needs no key.</p>
+<div class="row">
+<div><label>Provider</label><select id="provider" onchange="providerChanged()">
+<option value="openai">OpenAI-compatible (OpenAI, Groq, Together…)</option>
+<option value="anthropic">Anthropic (Claude)</option>
+<option value="gemini">Google Gemini</option>
+<option value="ollama">Ollama (local, free)</option>
+</select></div>
+<div><label>Model name</label><input id="connect-model" placeholder="gpt-4o-mini"></div>
+</div>
+<div class="row">
+<div><label>API key</label><input id="api-key" type="password" autocomplete="off"
+placeholder="Used for this run only"></div>
+<div><label>Base URL (optional)</label><input id="base-url"
+placeholder="https://api.openai.com/v1"></div>
+</div>
+<label>System prompt (optional)</label>
+<input id="system-prompt" placeholder="You are a helpful support assistant…">
+<button class="btn btn-primary" onclick="runConnected()">Ask model &amp; run</button>
+<span id="connect-status" style="margin-left:12px;color:var(--muted);font-size:13px"></span>
+</section>
+
 <div class="actions">
 <button class="btn btn-primary" onclick="runEval()">Run evaluation</button>
 <label class="check"><input type="checkbox" id="save" checked>
@@ -360,21 +495,54 @@ async function loadSample() {
   document.getElementById('cases').innerHTML = ''; counter = 0;
   sample.cases.forEach(c => addCase({...c, output: sample.outputs[c.id]}));
 }
-async function runEval() {
+function providerChanged() {
+  const p = document.getElementById('provider').value;
+  const defaults = {openai: ['gpt-4o-mini', 'https://api.openai.com/v1'],
+    anthropic: ['claude-sonnet-4-5', ''], gemini: ['gemini-2.0-flash', ''],
+    ollama: ['llama3.1', 'http://localhost:11434']};
+  document.getElementById('connect-model').placeholder = defaults[p][0];
+  document.getElementById('base-url').placeholder = defaults[p][1] || 'default';
+  document.getElementById('api-key').disabled = (p === 'ollama');
+}
+async function runConnected() {
   const error = document.getElementById('error'); error.textContent = '';
-  const res = await fetch('/api/run', {method: 'POST',
-    headers: {'Content-Type': 'application/json'}, body: JSON.stringify(collect())});
+  const status = document.getElementById('connect-status');
+  status.textContent = 'Asking your model every question…';
+  const payload = {...collect(),
+    provider: document.getElementById('provider').value,
+    model: document.getElementById('connect-model').value.trim() ||
+           document.getElementById('model').value,
+    api_key: document.getElementById('api-key').value,
+    base_url: document.getElementById('base-url').value.trim(),
+    system_prompt: document.getElementById('system-prompt').value};
+  const res = await fetch('/api/run-connected', {method: 'POST',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
   const data = await res.json();
+  status.textContent = '';
   if (data.error) { error.textContent = data.error; return; }
+  if (data.outputs) document.querySelectorAll('#outputs textarea').forEach(t => {
+    if (data.outputs[t.dataset.caseId] !== undefined)
+      t.value = data.outputs[t.dataset.caseId];
+  });
+  showResult(data);
+}
+function showResult(data) {
   document.getElementById('result').style.display = 'block';
-  document.getElementById('verdict').textContent =
-    data.decision;
+  document.getElementById('verdict').textContent = data.decision;
   document.getElementById('summary').textContent =
     `${(data.pass_rate * 100).toFixed(1)}% pass (${data.passed}/${data.total}) · ` +
     `${data.critical_failures} critical failure(s) · ${data.reasons.join('; ')}` +
     (data.saved_run_id ? ` · saved as run #${data.saved_run_id} (${data.history_runs} in history)` : '');
   document.getElementById('dashboard').srcdoc = data.dashboard_html;
   document.getElementById('result').scrollIntoView({behavior: 'smooth'});
+}
+async function runEval() {
+  const error = document.getElementById('error'); error.textContent = '';
+  const res = await fetch('/api/run', {method: 'POST',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify(collect())});
+  const data = await res.json();
+  if (data.error) { error.textContent = data.error; return; }
+  showResult(data);
 }
 function parseCsv(text) {
   const rows = []; let row = [], cell = '', quoted = false;
@@ -452,13 +620,15 @@ def serve_app(port: int = 8765, db_path: str = 'evalforge_runs.db') -> None:
                 self._send(INPUT_PAGE.encode(), "text/html; charset=utf-8")
 
         def do_POST(self):
-            if self.path != "/api/run":
+            if self.path not in ("/api/run", "/api/run-connected"):
                 self._send(b'{"error": "not found"}', "application/json", 404)
                 return
             length = int(self.headers.get("Content-Length", 0))
             try:
                 payload = json.loads(self.rfile.read(length) or b"{}")
-                result = run_payload(payload, store=getattr(self, 'store', None))
+                result = (run_connected_payload(payload, store=getattr(self, 'store', None))
+                          if self.path == "/api/run-connected"
+                          else run_payload(payload, store=getattr(self, 'store', None)))
             except Exception as exc:  # surface, never crash the server
                 result = {"error": f"{type(exc).__name__}: {exc}"}
             self._send(json.dumps(result).encode(), "application/json")

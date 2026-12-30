@@ -109,7 +109,7 @@ python -m evalforge techniques              # list technique functions
 - **Flaky-case detection** — `run_repeated(cases, target, repeats=5)`: per-case pass rate/variance, flaky list, run spread. A case passing 6/10 is flaky, not passing.
 - **Judge security** — outputs are untrusted: PII redacted before judge APIs, prompt-injection attempts detected and auto-failed, output wrapped as data-not-instructions.
 
-## Web app — easy mode (v2.8)
+## Web app — easy mode + connect model (v2.9)
 
 ```bash
 evalforge app            # http://localhost:8765
@@ -119,7 +119,9 @@ Start with the wizard: describe your AI in one line, pick its type, and
 draft test questions are generated for you (core tasks, safety, edge cases,
 injection, Hindi — labelled drafts to edit). Or build cases manually in the browser (input, category, severity, must-include /
 must-not-include), paste model outputs, hit **Run evaluation**, and get the
-ship-gate verdict + full dashboard. Includes one-click sample, JSON/CSV case import, and saving runs to the
+ship-gate verdict + full dashboard. Or connect your model directly (OpenAI-compatible, Anthropic, Gemini, or
+local Ollama) and EvalForge asks every question itself — key used for the
+run only, never saved. Includes one-click sample, JSON/CSV case import, and saving runs to the
 history store so the dashboard trend builds across sessions. Stdlib only.
 
 ## Dashboard UI (v2.5)
@@ -175,7 +177,7 @@ changelog/contributing, RAG + Hindi/Hinglish worked examples
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v   # 98 tests, no network, no key
+python -m unittest discover -s tests -v   # 100 tests, no network, no key
 ```
 
 ## Honest limits
