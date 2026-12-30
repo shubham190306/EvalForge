@@ -1,0 +1,32 @@
+# Changelog
+
+## 2.4.0 — distribution
+- PyPI-ready packaging as `evalforge-evals` (plain `evalforge` on PyPI is an
+  unrelated project); import name stays `evalforge`.
+- Composite GitHub Action (`action.yml`): runs the ship gate in CI, writes a
+  job summary and an optional PR comment with pass-rate delta vs baseline.
+- CI workflow (Python 3.10–3.13), Dockerfile, LICENSE, CONTRIBUTING.
+- Worked examples: RAG faithfulness and Hindi/Hinglish support bot.
+- Honest comparison doc vs RAGAS / DeepEval / Promptfoo.
+
+## 2.3.0 — scale
+- Parallel runner with retries/backoff, rate limiting, result cache.
+- SQLite experiment tracking with trend + regression alerts.
+- Dataset diff / flipped cases, tracing import/export.
+- Anthropic, Gemini and Ollama judges; Ollama target.
+
+## 2.2.0 — credibility
+- Judge calibration harness (agreement, Cohen's kappa, ECE, disagreements).
+- Embedding providers, real token/cost accounting, flaky detection.
+- Judge security: PII redaction, prompt-injection auto-fail.
+
+## 2.1.0 — parameters
+- 64-parameter registry; every run auto-computes run.parameters.
+
+## 2.0.0 — techniques & prompts
+- 20 versioned judge prompts; BLEU/ROUGE/F1, RAG metrics, statistics,
+  consistency, robustness, leakage, trajectory and fairness techniques.
+
+## 1.0.0
+- Golden datasets, code checks, heuristic + LLM judges, ship gate,
+  model comparison, online sampling, human-review queue, reports, CLI.

@@ -31,7 +31,7 @@ real team would hit in week one.
 10. **Provider plugins** — native Anthropic/Gemini/local (Ollama) judges
     and targets beyond OpenAI-compatible.
 
-## Tier 3 — adoption (a team won't pick it up without these)
+## Tier 3 — adoption 🔶 distribution built in v2.4 (PyPI publish + dashboard pending)
 11. **CI/CD packaging** — GitHub Action + Docker image + PyPI release,
     PR comment with pass-rate delta and gate decision.
 12. **Web dashboard + annotation UI** — run comparison, failure browsing,

@@ -25,6 +25,28 @@ All demo data is synthetic and labelled as such; source tags simulate the logs/r
 python -m examples.demo
 ```
 
+## Install
+
+```bash
+pip install git+https://github.com/shubham190306/EvalForge   # today
+# PyPI release planned as `evalforge-evals` (plain `evalforge` on PyPI is
+# an unrelated project); import name stays `evalforge`.
+docker build -t evalforge . && docker run evalforge demo     # Docker
+```
+
+### GitHub Action (ship gate in CI)
+
+```yaml
+- uses: shubham190306/EvalForge@main
+  with:
+    dataset: evals/golden.json
+    outputs: evals/outputs.json
+    baseline: evals/baseline-run.json   # optional, for delta + PR comment
+```
+
+Blocks the merge on NO-SHIP, writes a job summary, and comments the gate
+result with pass-rate delta on the PR.
+
 ## Quick start
 
 ```bash
@@ -87,6 +109,14 @@ python -m evalforge techniques              # list technique functions
 - **Flaky-case detection** — `run_repeated(cases, target, repeats=5)`: per-case pass rate/variance, flaky list, run spread. A case passing 6/10 is flaky, not passing.
 - **Judge security** — outputs are untrusted: PII redacted before judge APIs, prompt-injection attempts detected and auto-failed, output wrapped as data-not-instructions.
 
+## Tier 3 distribution (v2.4)
+
+PyPI-ready packaging (`evalforge-evals`), composite GitHub Action with PR
+gate comments, CI across Python 3.10–3.13, Dockerfile, MIT license,
+changelog/contributing, RAG + Hindi/Hinglish worked examples
+(`python -m examples.rag_and_hindi`), and an honest incumbent comparison in
+`docs/BENCHMARK.md`. Publishing to PyPI needs the maintainer's PyPI account.
+
 ## Tier 2 scale pack (v2.3)
 
 - **Parallel runner** — `run_eval_parallel(...)`: thread-pool target calls, retries with exponential backoff, token-bucket rate limiting, result cache (in-memory or file-persisted). Exhausted retries surface as `target_error`, never dropped.
@@ -117,7 +147,7 @@ python -m evalforge techniques              # list technique functions
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v   # 92 tests, no network, no key
+python -m unittest discover -s tests -v   # 93 tests, no network, no key
 ```
 
 ## Honest limits

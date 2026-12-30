@@ -1,0 +1,58 @@
+name: "EvalForge ship gate"
+description: "Run AI evals in CI and block merges when quality regresses"
+author: "Shubham Jaiswal"
+inputs:
+  dataset:
+    description: "Golden dataset path (JSON/JSONL/CSV)"
+    required: true
+  outputs:
+    description: "Model outputs JSON ({case_id: output})"
+    required: true
+  baseline:
+    description: "Optional baseline run JSON for regression comparison"
+    required: false
+    default: ""
+  name:
+    description: "Run name"
+    required: false
+    default: "ci-eval"
+  model:
+    description: "Model label"
+    required: false
+    default: ""
+  comment:
+    description: "Post/update a PR comment with the gate result"
+    required: false
+    default: "true"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install EvalForge
+      shell: bash
+      run: pip install "git+https://github.com/shubham190306/EvalForge"
+    - name: Run ship gate
+      id: gate
+      shell: bash
+      run: |
+        set +e
+        ARGS="--dataset ${{ inputs.dataset }} --outputs ${{ inputs.outputs }} --name ${{ inputs.name }} --model ${{ inputs.model }} --save evalforge-run.json --report evalforge-report.md"
+        if [ -n "${{ inputs.baseline }}" ]; then ARGS="$ARGS --baseline ${{ inputs.baseline }}"; fi
+        evalforge run $ARGS
+        echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+        cat evalforge-report.md >> "$GITHUB_STEP_SUMMARY"
+    - name: PR comment
+      if: ${{ inputs.comment == 'true' && github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        python "${{ github.action_path }}/scripts/pr_comment.py" \
+          --run evalforge-run.json ${{ inputs.baseline && format('--baseline {0}', inputs.baseline) || '' }} \
+          > evalforge-comment.md
+        gh pr comment ${{ github.event.pull_request.number }} --body-file evalforge-comment.md
+    - name: Enforce gate
+      shell: bash
+      run: exit ${{ steps.gate.outputs.exit_code }}

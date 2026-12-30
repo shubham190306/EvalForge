@@ -218,3 +218,18 @@ class TestScaleCli(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPrComment(unittest.TestCase):
+    def test_render_gate_comment(self):
+        import sys
+        sys.path.insert(0, "scripts")
+        from pr_comment import render
+        run = run_eval(cases(2), outputs={"c0": GOOD, "c1": "no"},
+                       judge=HeuristicJudge(), name="bot", model="v2")
+        base = run_eval(cases(2), outputs={"c0": GOOD, "c1": GOOD},
+                        judge=HeuristicJudge(), name="bot", model="v1")
+        text = render(run, base)
+        self.assertIn("EvalForge gate:", text)
+        self.assertIn("vs baseline", text)
+        self.assertIn("c1", text)
