@@ -87,6 +87,7 @@ def main(argv=None) -> int:
 
     p = sub.add_parser("app", help="web app: input page + run + dashboard")
     p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--db", default="evalforge_runs.db", help="run history store")
 
     sub.add_parser("demo", help="run the bundled synthetic support-bot demo")
     args = parser.parse_args(argv)
@@ -184,7 +185,7 @@ def main(argv=None) -> int:
         return 0
     if args.cmd == "app":
         from .webapp import serve_app
-        serve_app(port=args.port)
+        serve_app(port=args.port, db_path=args.db)
         return 0
     if args.cmd == "demo":
         from examples.demo import run_demo

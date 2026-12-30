@@ -266,3 +266,16 @@ class TestWebApp(unittest.TestCase):
         self.assertIn("Evaluation Dashboard", result["dashboard_html"])
         self.assertIn("Run evaluation", INPUT_PAGE)
         self.assertIn("error", run_payload({"cases": []}))
+
+
+class TestWebAppImportSave(unittest.TestCase):
+    def test_save_to_history(self):
+        from evalforge.webapp import run_payload, SAMPLE, INPUT_PAGE
+        with tempfile.TemporaryDirectory() as d:
+            store = RunStore(Path(d) / "runs.db")
+            first = run_payload(SAMPLE, store=store)
+            second = run_payload(SAMPLE, store=store)
+            self.assertEqual(first["saved_run_id"], 1)
+            self.assertEqual(second["history_runs"], 2)
+            self.assertIn("Import JSON / CSV", INPUT_PAGE)
+            self.assertIn("Save run to history", INPUT_PAGE)

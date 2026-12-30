@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.0 — import, history, editorial redesign
+- Web app: JSON/CSV case import, runs saved to history store by default.
+- Dashboard + input page redesigned: warm paper, serif headlines,
+  burgundy/brass instrument identity (no generic SaaS gradient).
+
 ## 2.6.0 — web app input page
 - `evalforge app`: browser input page (case builder + outputs) -> run ->
   verdict + dashboard. Sample loader included.
