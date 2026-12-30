@@ -68,6 +68,80 @@ def _delta(current: float, previous: float | None, invert: bool = False,
     return f"<span class='delta {cls}'>{arrow} {fmt.format(diff)}</span>"
 
 
+
+def explain_run(run: RunResult, previous: RunResult | None = None) -> dict:
+    """Plain-English summary for non-experts: verdict, problems, next fix."""
+    gate = evaluate_gate(run, baseline=previous)
+    failed = [c for c in run.cases if not c.passed]
+    critical = [c for c in failed if c.severity == "critical"]
+    if gate.passed:
+        headline = (f"Your AI is ready to ship. It answered "
+                    f"{run.passed_count} of {run.total} test questions well "
+                    f"({run.pass_rate:.0%}) with no serious failures.")
+    elif critical:
+        headline = (f"Do not ship yet. Your AI failed {len(failed)} of "
+                    f"{run.total} questions, including {len(critical)} serious "
+                    f"safety failure(s) that must be fixed first.")
+    else:
+        headline = (f"Not ready yet. Your AI answered {run.passed_count} of "
+                    f"{run.total} questions well ({run.pass_rate:.0%}); "
+                    f"the bar is 85%.")
+    bullets = []
+    if critical:
+        bullets.append("Serious failures: " + ", ".join(
+            f'"{c.case_id}" ({c.category})' for c in critical[:3]) +
+            ". These are the kind that hurt users or trust — fix before anything else.")
+    if run.by_category:
+        worst_cat, worst = min(run.by_category.items(),
+                               key=lambda kv: kv[1]["pass_rate"])
+        if worst["pass_rate"] < 0.85:
+            bullets.append(f"Weakest area: {worst_cat} questions "
+                           f"({worst['passed']}/{worst['total']} passed). "
+                           f"Start improvements there.")
+        best_cat, best = max(run.by_category.items(),
+                             key=lambda kv: kv[1]["pass_rate"])
+        if best["pass_rate"] >= 0.85 and best_cat != worst_cat:
+            bullets.append(f"Strongest area: {best_cat} "
+                           f"({best['passed']}/{best['total']} passed).")
+    if run.failure_taxonomy:
+        top_kind, top_count = max(run.failure_taxonomy.items(),
+                                  key=lambda kv: kv[1])
+        friendly = {
+            "check:contains": "answers missing required information",
+            "check:contains_any": "answers missing required information",
+            "judge_fail": "answers the judge rated low quality",
+            "missing_output": "questions with no answer at all",
+            "target_error": "the model erroring instead of answering",
+        }.get(top_kind, top_kind.replace("check:", "").replace("_", " "))
+        bullets.append(f"Most common problem: {friendly} "
+                       f"({top_count} time{'s' if top_count != 1 else ''}).")
+    if previous is not None:
+        diff = run.pass_rate - previous.pass_rate
+        if abs(diff) >= 0.005:
+            direction = "better" if diff > 0 else "worse"
+            bullets.append(f"Compared with the previous run "
+                           f"({previous.model or previous.name}), this is "
+                           f"{abs(diff):.0%} {direction}.")
+        else:
+            bullets.append("Same pass rate as the previous run.")
+    if run.cost_per_pass:
+        bullets.append(f"Each good answer costs about "
+                       f"${run.cost_per_pass:.4f} at current pricing.")
+    if gate.passed:
+        next_step = ("Ship it, then keep this test set and re-run it after "
+                     "every prompt or model change.")
+    elif critical:
+        next_step = ("Fix the serious failures first (usually a clearer "
+                     "system prompt or a hard rule), then re-run.")
+    elif failed:
+        next_step = ("Look at the failed questions below, improve the "
+                     "prompt or knowledge for the weakest area, then re-run.")
+    else:
+        next_step = "Add more test questions, especially tricky ones."
+    return {"headline": headline, "bullets": bullets, "next_step": next_step,
+            "decision": gate.decision}
+
+
 def render_dashboard(runs: list[RunResult], title: str = "EvalForge") -> str:
     """Render the full dashboard HTML for a list of runs (oldest first)."""
     latest = runs[-1] if runs else None
@@ -173,6 +247,9 @@ def render_dashboard(runs: list[RunResult], title: str = "EvalForge") -> str:
             f"<button class='btn btn-fail' onclick=\"annotate('{_esc(cid)}','fail',this)\">Fail</button>"
             f"</div></div>")
 
+    explanation = (explain_run(latest, previous) if latest
+                   else {"headline": "No runs yet.", "bullets": [],
+                         "next_step": "Run your first evaluation."})
     verdict = gate.decision if gate else "NO RUNS"
     verdict_cls = "ship" if gate and gate.passed else "noship"
     reasons = "".join(f"<li>{_esc(r)}</li>" for r in (gate.reasons if gate else []))
@@ -285,6 +362,12 @@ footer{{color:var(--muted);font-size:12px;text-align:center;padding-top:20px;fon
 {failed_count} failure{'s' if failed_count != 1 else ''}</div></div>
 <div class="verdict-box"><span class="verdict {verdict_cls}">{verdict}</span>
 <ul class="reasons">{reasons}</ul></div></section>
+
+<section class="panel" style="margin-top:22px"><h2>What this means</h2>
+<p style="font-size:16px;line-height:1.6;margin:8px 0">{_esc(explanation["headline"])}</p>
+<ul style="line-height:1.7;margin:8px 0;padding-left:20px">
+{''.join(f"<li>{_esc(b)}</li>" for b in explanation["bullets"])}</ul>
+<p style="margin:10px 0 0"><b>Next step:</b> {_esc(explanation["next_step"])}</p></section>
 
 <section class="kpis">{kpi_cards}</section>
 

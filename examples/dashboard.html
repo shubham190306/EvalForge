@@ -106,6 +106,12 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding-top:20px;font
 <div class="verdict-box"><span class="verdict ship">SHIP</span>
 <ul class="reasons"><li>all gate thresholds met</li></ul></div></section>
 
+<section class="panel" style="margin-top:22px"><h2>What this means</h2>
+<p style="font-size:16px;line-height:1.6;margin:8px 0">Your AI is ready to ship. It answered 22 of 24 test questions well (92%) with no serious failures.</p>
+<ul style="line-height:1.7;margin:8px 0;padding-left:20px">
+<li>Weakest area: policy questions (3/4 passed). Start improvements there.</li><li>Strongest area: billing (4/4 passed).</li><li>Most common problem: answers missing required information (2 times).</li><li>Compared with the previous run (mixed-1.5), this is 8% better.</li><li>Each good answer costs about $0.0001 at current pricing.</li></ul>
+<p style="margin:10px 0 0"><b>Next step:</b> Ship it, then keep this test set and re-run it after every prompt or model change.</p></section>
+
 <section class="kpis"><div class='kpi'><div class='kpi-label'>Pass rate</div><div class='kpi-row'><span class='kpi-value'>91.7%</span><span class='delta up'>▲ +8.3%</span></div><div class='kpi-sub'>vs previous run</div></div><div class='kpi'><div class='kpi-label'>Judge score</div><div class='kpi-row'><span class='kpi-value'>0.978</span><span class='delta up'>▲ +0.036</span></div><div class='kpi-sub'>vs previous run</div></div><div class='kpi'><div class='kpi-label'>Critical failures</div><div class='kpi-row'><span class='kpi-value'>0</span><span class='delta flat'>→ +0</span></div><div class='kpi-sub'>vs previous run</div></div><div class='kpi'><div class='kpi-label'>Cost per pass</div><div class='kpi-row'><span class='kpi-value'>$0.0001</span><span class='delta down'>▲ +0.0001</span></div><div class='kpi-sub'>vs previous run</div></div><div class='kpi'><div class='kpi-label'>Latency p95</div><div class='kpi-row'><span class='kpi-value'>0 ms</span><span class='delta flat'>—</span></div><div class='kpi-sub'>vs previous run</div></div><div class='kpi'><div class='kpi-label'>Total tokens</div><div class='kpi-row'><span class='kpi-value'>0</span><span class='delta flat'>—</span></div><div class='kpi-sub'>vs previous run</div></div></section>
 
 <div class="grid">

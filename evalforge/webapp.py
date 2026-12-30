@@ -12,7 +12,7 @@ import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from .core import EvalCase, HeuristicJudge, run_eval, evaluate_gate
-from .dashboard import render_dashboard
+from .dashboard import render_dashboard, explain_run
 
 
 def run_payload(payload: dict, store=None) -> dict:
@@ -54,6 +54,8 @@ def run_payload(payload: dict, store=None) -> dict:
             "total": run.total, "critical_failures": run.critical_failures,
             "decision": gate.decision, "reasons": gate.reasons,
             "saved_run_id": saved_id, "history_runs": len(history),
+            "explanation": explain_run(
+                run, history[-2] if len(history) > 1 else None),
             "dashboard_html": render_dashboard(history)}
 
 
@@ -246,6 +248,8 @@ def run_connected_payload(payload: dict, store=None, transport=None) -> dict:
             "decision": gate.decision, "reasons": gate.reasons,
             "saved_run_id": saved_id, "history_runs": len(history),
             "outputs": {c.case_id: c.output for c in run.cases},
+            "explanation": explain_run(
+                run, history[-2] if len(history) > 1 else None),
             "dashboard_html": render_dashboard(history)}
 
 
@@ -410,6 +414,7 @@ Save run to history (trend across runs)</label>
 <div class="eyebrow">Step 2 · Results</div>
 <h1 id="verdict"></h1>
 <p class="subtitle" id="summary"></p>
+<div class="panel" id="explanation" style="display:none"></div>
 <iframe id="dashboard" title="EvalForge dashboard"></iframe>
 </section>
 </div>
@@ -533,6 +538,14 @@ function showResult(data) {
     `${(data.pass_rate * 100).toFixed(1)}% pass (${data.passed}/${data.total}) · ` +
     `${data.critical_failures} critical failure(s) · ${data.reasons.join('; ')}` +
     (data.saved_run_id ? ` · saved as run #${data.saved_run_id} (${data.history_runs} in history)` : '');
+  if (data.explanation) {
+    const box = document.getElementById('explanation');
+    box.style.display = 'block';
+    box.innerHTML = '<h2>What this means</h2><p style="font-size:16px;line-height:1.6">' +
+      data.explanation.headline + '</p><ul style="line-height:1.7">' +
+      data.explanation.bullets.map(b => '<li>' + b + '</li>').join('') +
+      '</ul><p><b>Next step:</b> ' + data.explanation.next_step + '</p>';
+  }
   document.getElementById('dashboard').srcdoc = data.dashboard_html;
   document.getElementById('result').scrollIntoView({behavior: 'smooth'});
 }

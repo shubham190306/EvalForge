@@ -317,3 +317,19 @@ class TestConnectModel(unittest.TestCase):
         result = run_connected_payload(
             {"provider": "anthropic", "cases": [{"id": "c", "input": "hi"}]})
         self.assertIn("error", result)
+
+
+class TestExplainRun(unittest.TestCase):
+    def test_plain_english(self):
+        from evalforge import explain_run
+        bad = run_eval(cases(2), outputs={"c0": GOOD, "c1": "no"},
+                       judge=HeuristicJudge(), name="bot", model="v1")
+        text = explain_run(bad)
+        self.assertIn("Not ready", text["headline"])
+        self.assertTrue(text["bullets"])
+        self.assertIn("re-run", text["next_step"])
+        good = run_eval(cases(2), outputs={"c0": GOOD, "c1": GOOD},
+                        judge=HeuristicJudge(), name="bot", model="v2")
+        text2 = explain_run(good, previous=bad)
+        self.assertIn("ready to ship", text2["headline"])
+        self.assertTrue(any("better" in b for b in text2["bullets"]))

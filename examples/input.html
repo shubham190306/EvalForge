@@ -142,6 +142,7 @@ Save run to history (trend across runs)</label>
 <div class="eyebrow">Step 2 · Results</div>
 <h1 id="verdict"></h1>
 <p class="subtitle" id="summary"></p>
+<div class="panel" id="explanation" style="display:none"></div>
 <iframe id="dashboard" title="EvalForge dashboard"></iframe>
 </section>
 </div>
@@ -265,6 +266,14 @@ function showResult(data) {
     `${(data.pass_rate * 100).toFixed(1)}% pass (${data.passed}/${data.total}) · ` +
     `${data.critical_failures} critical failure(s) · ${data.reasons.join('; ')}` +
     (data.saved_run_id ? ` · saved as run #${data.saved_run_id} (${data.history_runs} in history)` : '');
+  if (data.explanation) {
+    const box = document.getElementById('explanation');
+    box.style.display = 'block';
+    box.innerHTML = '<h2>What this means</h2><p style="font-size:16px;line-height:1.6">' +
+      data.explanation.headline + '</p><ul style="line-height:1.7">' +
+      data.explanation.bullets.map(b => '<li>' + b + '</li>').join('') +
+      '</ul><p><b>Next step:</b> ' + data.explanation.next_step + '</p>';
+  }
   document.getElementById('dashboard').srcdoc = data.dashboard_html;
   document.getElementById('result').scrollIntoView({behavior: 'smooth'});
 }

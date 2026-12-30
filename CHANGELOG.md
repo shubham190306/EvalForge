@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.0 — plain-English results
+- explain_run(): headline verdict, weakest/strongest areas, most common
+  problem, trend vs previous run, cost per good answer, next step.
+  Shown on the dashboard and after every web run.
+
 ## 2.9.0 — connect model
 - Web app: connect OpenAI-compatible/Anthropic/Gemini/Ollama, EvalForge
   asks every case in parallel and scores; key session-only, never stored.
