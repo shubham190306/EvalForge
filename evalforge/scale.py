@@ -328,12 +328,18 @@ def _http_json(url: str, headers: dict, payload: dict) -> dict:
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                  headers={**headers, "Content-Type": "application/json",
                                  "User-Agent": "evalforge/3.1 (+https://github.com/shubham190306/EvalForge)"})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            return json.loads(resp.read())
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", "replace")[:500]
-        raise RuntimeError(f"HTTP {exc.code}: {detail}") from exc
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                return json.loads(resp.read())
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")[:500]
+            if exc.code == 429 and attempt < 3:
+                match = re.search(r"try again in ([0-9.]+)s", detail)
+                time.sleep(min(30.0, float(match.group(1)) + 1
+                               if match else 2 ** attempt * 3))
+                continue
+            raise RuntimeError(f"HTTP {exc.code}: {detail}") from exc
 
 
 def _parse_judge_text(text: str, threshold: float, judge_name: str) -> JudgeResult:
