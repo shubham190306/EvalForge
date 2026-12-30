@@ -28,9 +28,7 @@ python -m examples.demo
 ## Install
 
 ```bash
-pip install git+https://github.com/shubham190306/EvalForge   # today
-# PyPI release planned as `evalforge-evals` (plain `evalforge` on PyPI is
-# an unrelated project); import name stays `evalforge`.
+pip install evalforge-evals   # https://pypi.org/project/evalforge-evals/
 docker build -t evalforge . && docker run evalforge demo     # Docker
 ```
 
@@ -144,7 +142,7 @@ Demo: `examples/dashboard.html` (synthetic data).
 
 ## Tier 3 distribution (v2.4)
 
-PyPI-ready packaging (`evalforge-evals`), composite GitHub Action with PR
+Published on PyPI (`pip install evalforge-evals`), composite GitHub Action with PR
 gate comments, CI across Python 3.10–3.13, Dockerfile, MIT license,
 changelog/contributing, RAG + Hindi/Hinglish worked examples
 (`python -m examples.rag_and_hindi`), and an honest incumbent comparison in

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.1 — packaging fix
+- Ship examples data files in the wheel so `evalforge demo` works
+  from a pip install. First PyPI release was 3.1.0.
+
 ## 3.1.0 — templates gallery
 - Five ready-made evals with sample answers: support bot, RAG docs,
   summarizer, classifier, Hindi/Hinglish support. All SHIP on samples.

@@ -38,7 +38,7 @@ from .techniques import (
     score_distribution, throughput, PARAMETERS, list_parameters,
 )
 
-__version__ = "3.1.0"
+__version__ = "3.1.1"
 __all__ = [
     "EvalCase", "load_dataset", "dataset_stats", "dataset_fingerprint",
     "run_check", "HeuristicJudge", "LLMJudge", "pairwise_heuristic",
