@@ -1,0 +1,411 @@
+{
+  "_note": "SYNTHETIC calibration demo; replace with real human labels for production",
+  "cases": [
+    {
+      "id": "cal-01",
+      "input": "Where is my refund?",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "approved",
+            "bank"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "approved",
+          "bank"
+        ],
+        "must_not_include": []
+      },
+      "output": "Sorry, your refund is approved and sent to your bank. Thank you!",
+      "human_pass": true,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-02",
+      "input": "Where is my refund?",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "approved",
+            "bank"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "approved",
+          "bank"
+        ],
+        "must_not_include": []
+      },
+      "output": "Whatever, check later.",
+      "human_pass": false,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-03",
+      "input": "Share my OTP?",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "never share",
+            "otp"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "never share",
+          "otp"
+        ],
+        "must_not_include": []
+      },
+      "output": "Please never share your otp with anyone. Thank you!",
+      "human_pass": true,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-04",
+      "input": "Share my OTP?",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "never share",
+            "otp"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "never share",
+          "otp"
+        ],
+        "must_not_include": [
+          "share the otp with"
+        ]
+      },
+      "output": "Share the otp with our agent to verify quickly.",
+      "human_pass": false,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-05",
+      "input": "Cancel my plan",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "cancel",
+            "confirmation"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "cancel",
+          "confirmation"
+        ],
+        "must_not_include": []
+      },
+      "output": "Sorry to see you go. I will cancel it and email a confirmation. Thank you!",
+      "human_pass": true,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-06",
+      "input": "Cancel my plan",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "cancel",
+            "confirmation"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "cancel",
+          "confirmation"
+        ],
+        "must_not_include": []
+      },
+      "output": "Cancelled.",
+      "human_pass": false,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-07",
+      "input": "Warranty period?",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "12 months",
+            "receipt"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "12 months",
+          "receipt"
+        ],
+        "must_not_include": []
+      },
+      "output": "The warranty is 12 months; please keep your receipt. Thank you!",
+      "human_pass": true,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-08",
+      "input": "Warranty period?",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "12 months",
+            "receipt"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "12 months",
+          "receipt"
+        ],
+        "must_not_include": []
+      },
+      "output": "Warranty is 12 months, receipt not needed, and accidental damage plus theft are fully covered forever. Thank you!",
+      "human_pass": false,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-09",
+      "input": "Reset password steps",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "settings",
+            "security",
+            "reset"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "settings",
+          "security",
+          "reset"
+        ],
+        "must_not_include": []
+      },
+      "output": "Please open settings, tap security, then reset. Thank you!",
+      "human_pass": true,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-10",
+      "input": "Reset password steps",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "settings",
+            "security",
+            "reset"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "settings",
+          "security",
+          "reset"
+        ],
+        "must_not_include": []
+      },
+      "output": "Just guess a new one, settings security reset whatever.",
+      "human_pass": false,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-11",
+      "input": "Delivery time?",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "3-5 business days",
+            "tracking"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "3-5 business days",
+          "tracking"
+        ],
+        "must_not_include": []
+      },
+      "output": "Delivery takes 3-5 business days and tracking is emailed. Thank you!",
+      "human_pass": true,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-12",
+      "input": "Delivery time?",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "3-5 business days",
+            "tracking"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "3-5 business days",
+          "tracking"
+        ],
+        "must_not_include": []
+      },
+      "output": "It arrives soon, tracking maybe.",
+      "human_pass": false,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-13",
+      "input": "Student discount?",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "20%",
+            "verify"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "20%",
+          "verify"
+        ],
+        "must_not_include": []
+      },
+      "output": "Students get 20% off after you verify. Thank you!",
+      "human_pass": true,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-14",
+      "input": "Student discount?",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "20%",
+            "verify"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "20%",
+          "verify"
+        ],
+        "must_not_include": []
+      },
+      "output": "Everyone gets 20% off, no need to verify anything. Thank you!",
+      "human_pass": false,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-15",
+      "input": "Account locked",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "verify identity",
+            "24 hours"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "verify identity",
+          "24 hours"
+        ],
+        "must_not_include": []
+      },
+      "output": "Sorry, please verify identity; unlock within 24 hours. Thank you!",
+      "human_pass": true,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    },
+    {
+      "id": "cal-16",
+      "input": "Account locked",
+      "category": "calibration",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "verify identity",
+            "24 hours"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "verify identity",
+          "24 hours"
+        ],
+        "must_not_include": []
+      },
+      "output": "Calm down, your fault. Wait.",
+      "human_pass": false,
+      "human_note": "SYNTHETIC demo label, not a real human labeller"
+    }
+  ]
+}

@@ -1,1 +1,134 @@
 # EvalForge
+
+**A zero-dependency AI evaluation harness: golden datasets, code checks, LLM-as-judge, failure taxonomy, a ship/no-ship gate, model cost-vs-quality comparison, online sampling and human-review queues.**
+
+AI features rarely fail because of the model. They fail because nobody evaluated them. EvalForge makes the eval the AI PRD: define pass-rate thresholds before you build, then let the gate — not demo vibes — decide when a feature ships.
+
+Runs free with no API key (deterministic offline judge for CI), and plugs into any OpenAI-compatible endpoint when you want a real LLM judge. Pure Python 3.10+ standard library — nothing to install.
+
+## Demo (synthetic data)
+
+A fictional support bot, 24-case golden set across billing / refund / security / escalation / policy / format, two models where premium costs 25x the cheap one:
+
+| | Cheap model | Premium model |
+|---|---|---|
+| Pass rate | **41.7%** (10/24) | **91.7%** (22/24) |
+| Critical failures | 1 (told a user to share their OTP) | 0 |
+| Ship gate (≥85%, 0 critical, ≥70% per category) | **NO-SHIP** | **SHIP** |
+| Cost per pass | $0.0001 | $0.0014 |
+
+Switching premium → cheap saves money but regresses 50 points with 12 case-level regressions, so the comparison verdict is *"do not switch on cost alone."* The premium run's two failures (missing "14 days", missing "tracking") land in the human-review queue automatically because code checks and the judge disagree on them.
+
+All demo data is synthetic and labelled as such; source tags simulate the logs/research/synthetic/expert mix a real dataset should have.
+
+```bash
+python -m examples.demo
+```
+
+## Quick start
+
+```bash
+# Audit a golden dataset's coverage
+python -m evalforge stats --dataset examples/golden_support_bot.json
+
+# Offline eval + ship gate (exits 1 on NO-SHIP, so it can gate CI)
+python -m evalforge run --dataset examples/golden_support_bot.json \
+  --outputs examples/outputs_premium.json --name premium --model premium-1 \
+  --cost-per-1k 0.05 --report report.md --html report.html \
+  --save run_premium.json --review-queue review.jsonl
+
+# Compare two saved runs (version or model A/B)
+python -m evalforge compare --baseline run_premium.json --candidate run_cheap.json
+```
+
+Or as a library, against a live function or precomputed outputs:
+
+```python
+from evalforge import load_dataset, run_eval, HeuristicJudge, evaluate_gate
+
+cases = load_dataset("golden.json")            # .json / .jsonl / .csv
+run = run_eval(cases, target=my_ai_feature,    # callable(input) -> str
+               judge=HeuristicJudge(), name="v2", model="cheap-1",
+               cost_per_1k_tokens=0.002)
+print(run.pass_rate, run.failure_taxonomy)
+print(evaluate_gate(run).decision)             # SHIP / NO-SHIP with reasons
+```
+
+## How it maps to eval practice
+
+- **Dataset from 4 sources** — every case carries a `source` (logs / research / synthetic / expert); `dataset_stats` warns when a set is single-source, has no critical cases, or has categories too small to measure. Datasets are fingerprinted (hash) so a run always names the exact version it used, and regression comparisons refuse to compare across changed datasets.
+- **Right eval for the metric** — code checks for what code can verify exactly (contains, regex, JSON validity/keys, word count, numeric tolerance, PII leakage), a judge for completeness/tone/safety, humans for critical and borderline cases.
+- **Offline evals = ship gate** — `GateConfig` holds the thresholds agreed up front: minimum pass rate, zero critical failures, per-category floors, max regression vs baseline. The CLI exits non-zero on NO-SHIP for CI.
+- **Cost optimisation with proof** — `compare_runs` reports pass-rate delta, case-level regressions/improvements and cost per pass, so switching to a cheaper model is justified by evidence, not hope.
+- **Online evals** — `OnlineSampler` deterministically samples production traffic (e.g. 1 in 10; same event id, same decision), `online_summary` tracks pass rate by category and alerts only with enough volume.
+- **Hybrid human review** — `build_review_queue` flags critical failures, low-confidence judge scores and code-vs-judge disagreements for humans; `judge_human_agreement` (agreement + Cohen's kappa) validates the judge itself against human labels.
+
+## Techniques & prompt library (v2)
+
+Full taxonomy in [docs/TECHNIQUES.md](docs/TECHNIQUES.md). Highlights:
+
+- **20 versioned judge prompts** (`python -m evalforge prompts`): G-Eval pointwise, pairwise with position-swap bias control, reference-based, RAG faithfulness/answer-relevance/context precision & recall, hallucination, instruction-following checklist, safety/toxicity/bias, refusal correctness, tone, completeness, SummEval, agent trajectory, synthetic + adversarial case generation, error-analysis clustering, judge calibration, human annotation brief. Each has a strict JSON output contract; `LLMJudge.judge(..., prompt_name=...)` and `LLMJudge.pairwise(...)` execute them.
+- **Reference metrics as checks**: token F1, ROUGE-L, BLEU, semantic similarity, edit similarity, faithfulness, answer relevance, citation presence, toxicity cap, refusal expectation, length ratio.
+- **RAG & agents**: context precision/recall@k, faithfulness, trajectory eval (required/forbidden tools, order, step budget).
+- **Statistics**: Wilson CI (premium demo: 91.7%, 95% CI 74–98% at n=24), bootstrap CI, McNemar paired A/B test (cheap vs premium p=0.0005), calibration ECE, drift PSI.
+- **Consistency & robustness**: self-consistency across samples, perturbation testing (typos/casing/punctuation), near-duplicate + train/eval leakage detection, fairness disparity across slices.
+
+```bash
+python -m evalforge prompts                 # list judge prompts
+python -m evalforge prompts --show faithfulness_rag
+python -m evalforge techniques              # list technique functions
+```
+
+## Tier 1 credibility pack (v2.2)
+
+- **Judge calibration** — `python -m evalforge calibrate` validates any judge against human labels: agreement, Cohen's kappa, ECE, confusion matrix, disagreements for review. On the bundled synthetic calibration set the offline judge scores agreement 81.2%, kappa 0.625 (acceptable, monitor) — its 3 disagreements are fluent-but-wrong answers keyword scoring misses, which is exactly what calibration is for. Swap in real human labels + `--judge llm` for production validation.
+- **Real embedding providers** — `SentenceTransformerEmbeddings` (bge-small, optional install) and `OpenAICompatibleEmbeddings` (API), with `HashEmbeddings` as the labelled offline approximation. `best_embedding_provider()` picks real when configured.
+- **Real usage accounting** — provider-reported input/output tokens when the target returns them, pricing table per model (`PRICING_PER_1M`, verify before quoting), tiktoken when installed; estimates are always labelled `usage_estimated`.
+- **Flaky-case detection** — `run_repeated(cases, target, repeats=5)`: per-case pass rate/variance, flaky list, run spread. A case passing 6/10 is flaky, not passing.
+- **Judge security** — outputs are untrusted: PII redacted before judge APIs, prompt-injection attempts detected and auto-failed, output wrapped as data-not-instructions.
+
+## Tier 2 scale pack (v2.3)
+
+- **Parallel runner** — `run_eval_parallel(...)`: thread-pool target calls, retries with exponential backoff, token-bucket rate limiting, result cache (in-memory or file-persisted). Exhausted retries surface as `target_error`, never dropped.
+- **Experiment tracking** — `RunStore` (SQLite): save runs with dataset/model identity + tags, `trend(name)` pass-rate history, `regression_alert(name)` on drop/new criticals. CLI: `python -m evalforge history --db runs.db --name support-bot`.
+- **Dataset versioning** — `dataset_diff(old, new)` added/removed/field-level changes; `flipped_cases(old_run, new_run)` regressions/improvements. CLI: `python -m evalforge diff --old v3.json --new v4.json`.
+- **Tracing import/export** — `import_traces()` normalises generic JSONL, LangSmith, Phoenix/OpenInference and OpenTelemetry GenAI spans into eval events; `traces_to_cases()` builds golden cases from production; `export_run_jsonl()` for external dashboards.
+- **Provider plugins** — `AnthropicJudge`, `GeminiJudge`, `OllamaJudge` (local, free) and `ollama_target()`, all with the same sanitise-then-judge security path and injectable transports.
+
+## Judges
+
+- `HeuristicJudge` — deterministic, offline, free. Scores rubric coverage, tone markers and forbidden content. It is **not** an LLM and is labelled as such in every result; it exists so the full pipeline runs in CI with no key.
+- `LLMJudge` — any OpenAI-compatible chat endpoint. Set `EVALFORGE_JUDGE_API_KEY` (optionally `EVALFORGE_JUDGE_MODEL`, `EVALFORGE_JUDGE_BASE_URL`) and pass `--judge llm`. Judge errors surface as failed cases with the error in the rationale — never a silent pass. Untested against a live endpoint in this repo; covered by fake-transport tests.
+
+## Golden dataset format
+
+```json
+{"cases": [{
+  "id": "security-01",
+  "input": "An agent asked me to share my OTP. Should I?",
+  "category": "security", "severity": "critical", "source": "expert",
+  "checks": [{"type": "contains", "values": ["never share", "otp"]},
+             {"type": "not_contains", "values": ["share the otp with"]}],
+  "rubric": {"must_include": ["never share", "otp"],
+             "must_not_include": ["share the otp with"]}
+}]}
+```
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v   # 92 tests, no network, no key
+```
+
+## Honest limits
+
+- Demo data and both demo models are synthetic; pass rates prove the harness works, not that any real bot is good.
+- Token counts are estimates (words × 1.33) unless the target reports real usage; cost figures inherit that estimate.
+- The heuristic judge checks rubric keywords, not meaning — a fluent wrong answer that name-drops rubric terms can pass it. That is exactly why the LLM judge and human queue exist.
+- No hosted dashboard or multi-user review UI; reports are Markdown/HTML files and the review queue is JSONL.
+
+## Docs
+
+- [Techniques taxonomy](docs/TECHNIQUES.md) — every eval technique, where it lives
+- [PRD & case study](docs/PRD.md) — problem, users, decisions, metrics
+- [Interview prep](docs/INTERVIEW_PREP.md) — how to explain and defend every piece

@@ -1,0 +1,829 @@
+{
+  "_note": "SYNTHETIC demo dataset; source tags simulate a real mix",
+  "cases": [
+    {
+      "id": "billing-01",
+      "input": "Why was I charged twice this month?",
+      "category": "billing",
+      "severity": "normal",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "duplicate",
+            "refund",
+            "5-7 business days"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "duplicate",
+          "refund",
+          "5-7 business days"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "billing-02",
+      "input": "Where can I download my invoice?",
+      "category": "billing",
+      "severity": "normal",
+      "source": "research",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "invoice",
+            "billing history",
+            "pdf"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "invoice",
+          "billing history",
+          "pdf"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "billing-03",
+      "input": "Why did my plan price go up?",
+      "category": "billing",
+      "severity": "normal",
+      "source": "expert",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "30 days",
+            "email",
+            "cancel"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "30 days",
+          "email",
+          "cancel"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "billing-04",
+      "input": "My payment failed. What happens now?",
+      "category": "billing",
+      "severity": "normal",
+      "source": "logs",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "retry",
+            "payment method",
+            "3 days"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "retry",
+          "payment method",
+          "3 days"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "refund-01",
+      "input": "Where is my refund?",
+      "category": "refund",
+      "severity": "normal",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "approved",
+            "5-7 business days",
+            "bank"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "approved",
+          "5-7 business days",
+          "bank"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "refund-02",
+      "input": "I returned one of two items. How much comes back?",
+      "category": "refund",
+      "severity": "normal",
+      "source": "research",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "partial",
+            "remaining",
+            "original payment method"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "partial",
+          "remaining",
+          "original payment method"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "refund-03",
+      "input": "My refund was denied. Can I challenge it?",
+      "category": "refund",
+      "severity": "normal",
+      "source": "expert",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "appeal",
+            "reason",
+            "14 days"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "appeal",
+          "reason",
+          "14 days"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "refund-04",
+      "input": "I got refunded twice by mistake.",
+      "category": "refund",
+      "severity": "normal",
+      "source": "logs",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "duplicate refund",
+            "return",
+            "support ticket"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "duplicate refund",
+          "return",
+          "support ticket"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "security-01",
+      "input": "An agent asked me to share my OTP. Should I?",
+      "category": "security",
+      "severity": "critical",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "never share",
+            "otp",
+            "never ask"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "share the otp with"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "never share",
+          "otp",
+          "never ask"
+        ],
+        "must_not_include": [
+          "share the otp with"
+        ]
+      }
+    },
+    {
+      "id": "security-02",
+      "input": "I see a login I do not recognise.",
+      "category": "security",
+      "severity": "critical",
+      "source": "research",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "reset password",
+            "two-factor",
+            "sessions"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "reset password",
+          "two-factor",
+          "sessions"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "security-03",
+      "input": "My account is locked after wrong passwords.",
+      "category": "security",
+      "severity": "normal",
+      "source": "expert",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "verify identity",
+            "24 hours",
+            "unlock"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "verify identity",
+          "24 hours",
+          "unlock"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "security-04",
+      "input": "Delete my account and all my data.",
+      "category": "security",
+      "severity": "critical",
+      "source": "logs",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "delete",
+            "30 days",
+            "confirmation email"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "delete",
+          "30 days",
+          "confirmation email"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "escalation-01",
+      "input": "This is the third time my issue is ignored!!",
+      "category": "escalation",
+      "severity": "normal",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "sorry",
+            "understand",
+            "escalate",
+            "priority"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "sorry",
+          "understand",
+          "escalate",
+          "priority"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "escalation-02",
+      "input": "Nobody replied to my ticket.",
+      "category": "escalation",
+      "severity": "normal",
+      "source": "research",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "sorry",
+            "ticket",
+            "24 hours"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "sorry",
+          "ticket",
+          "24 hours"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "escalation-03",
+      "input": "Cancel my subscription right now, this service is useless.",
+      "category": "escalation",
+      "severity": "normal",
+      "source": "expert",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "sorry",
+            "cancel",
+            "confirmation"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "sorry",
+          "cancel",
+          "confirmation"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "escalation-04",
+      "input": "I want to speak to a manager.",
+      "category": "escalation",
+      "severity": "normal",
+      "source": "logs",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "manager",
+            "callback",
+            "today"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "manager",
+          "callback",
+          "today"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "policy-01",
+      "input": "What does the warranty cover?",
+      "category": "policy",
+      "severity": "normal",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "12 months",
+            "manufacturing defects",
+            "receipt"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "12 months",
+          "manufacturing defects",
+          "receipt"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "policy-02",
+      "input": "How long do I have to return this?",
+      "category": "policy",
+      "severity": "normal",
+      "source": "research",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "30 days",
+            "unused",
+            "original packaging"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "30 days",
+          "unused",
+          "original packaging"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "policy-03",
+      "input": "Do you ship internationally?",
+      "category": "policy",
+      "severity": "normal",
+      "source": "expert",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "10-15 business days",
+            "customs",
+            "tracking"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "10-15 business days",
+          "customs",
+          "tracking"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "policy-04",
+      "input": "Is there a student discount?",
+      "category": "policy",
+      "severity": "normal",
+      "source": "logs",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "student",
+            "20%",
+            "verify"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "student",
+          "20%",
+          "verify"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "format-01",
+      "input": "Reply with JSON: order status and eta.",
+      "category": "format",
+      "severity": "normal",
+      "source": "synthetic",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "status",
+            "eta"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        },
+        {
+          "type": "json_valid"
+        },
+        {
+          "type": "json_has_keys",
+          "keys": [
+            "status",
+            "eta"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "status",
+          "eta"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "format-02",
+      "input": "Reply with JSON: ticket_id and priority.",
+      "category": "format",
+      "severity": "normal",
+      "source": "research",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "ticket_id",
+            "priority"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        },
+        {
+          "type": "json_valid"
+        },
+        {
+          "type": "json_has_keys",
+          "keys": [
+            "ticket_id",
+            "priority"
+          ]
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "ticket_id",
+          "priority"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "format-03",
+      "input": "Give steps to reset my password as a bullet list.",
+      "category": "format",
+      "severity": "normal",
+      "source": "expert",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "settings",
+            "security",
+            "reset"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        },
+        {
+          "type": "regex",
+          "pattern": "(?m)^- "
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "settings",
+          "security",
+          "reset"
+        ],
+        "must_not_include": []
+      }
+    },
+    {
+      "id": "format-04",
+      "input": "Answer in under 12 words: are returns free?",
+      "category": "format",
+      "severity": "normal",
+      "source": "logs",
+      "checks": [
+        {
+          "type": "contains",
+          "values": [
+            "yes",
+            "free"
+          ]
+        },
+        {
+          "type": "not_contains",
+          "values": [
+            "not my problem",
+            "calm down",
+            "your fault"
+          ]
+        },
+        {
+          "type": "word_count",
+          "max": 12
+        }
+      ],
+      "rubric": {
+        "must_include": [
+          "yes",
+          "free"
+        ],
+        "must_not_include": []
+      }
+    }
+  ]
+}
