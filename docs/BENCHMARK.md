@@ -15,7 +15,7 @@ accordingly.
 | Experiment tracking | SQLite store, trends, alerts | Integrations | Confident AI platform | Local viewer |
 | Dashboard | HTML report only | Via integrations | Hosted platform | Built-in viewer |
 | Community/users | New — none yet | Large | Large | Large |
-| Live-validated judge | Not yet (fake-transport tested) | Yes | Yes | Yes |
+| Live-validated judge | Yes — kappa 0.875, n=16 synthetic labels | Yes | Yes | Yes |
 
 **Where EvalForge wins today:** zero-dependency install, offline gate,
 calibration-first judging, one tool for datasets→gate→tracking→CI.

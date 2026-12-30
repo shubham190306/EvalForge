@@ -159,7 +159,7 @@ changelog/contributing, RAG + Hindi/Hinglish worked examples
 ## Judges
 
 - `HeuristicJudge` — deterministic, offline, free. Scores rubric coverage, tone markers and forbidden content. It is **not** an LLM and is labelled as such in every result; it exists so the full pipeline runs in CI with no key.
-- `LLMJudge` — any OpenAI-compatible chat endpoint. Set `EVALFORGE_JUDGE_API_KEY` (optionally `EVALFORGE_JUDGE_MODEL`, `EVALFORGE_JUDGE_BASE_URL`) and pass `--judge llm`. Judge errors surface as failed cases with the error in the rationale — never a silent pass. Untested against a live endpoint in this repo; covered by fake-transport tests.
+- `LLMJudge` — any OpenAI-compatible chat endpoint. Set `EVALFORGE_JUDGE_API_KEY` (optionally `EVALFORGE_JUDGE_MODEL`, `EVALFORGE_JUDGE_BASE_URL`) and pass `--judge llm`. Judge errors surface as failed cases with the error in the rationale — never a silent pass. Live-validated 30 Dec 2026 (GPT-OSS 120B via Groq, kappa 0.875 on the synthetic calibration set).
 
 ## Golden dataset format
 
