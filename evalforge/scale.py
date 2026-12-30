@@ -327,8 +327,12 @@ def export_run_jsonl(run: RunResult, path: str | Path) -> None:
 def _http_json(url: str, headers: dict, payload: dict) -> dict:
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                  headers={**headers, "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.loads(resp.read())
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read())
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")[:500]
+        raise RuntimeError(f"HTTP {exc.code}: {detail}") from exc
 
 
 def _parse_judge_text(text: str, threshold: float, judge_name: str) -> JudgeResult:
@@ -394,7 +398,7 @@ class AnthropicJudge(_ProviderJudge):
 
 class GeminiJudge(_ProviderJudge):
     def __init__(self, api_key: Optional[str] = None,
-                 model: str = "gemini-2.0-flash", transport: Optional[Callable] = None,
+                 model: str = "gemini-2.5-flash", transport: Optional[Callable] = None,
                  **kwargs):
         super().__init__(**kwargs)
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY", "")

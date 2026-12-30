@@ -174,7 +174,7 @@ def _provider_target(provider: str, model: str, api_key: str,
         return anthropic_target
     if provider == "gemini":
         def gemini_target(text: str) -> dict:
-            model_name = model or "gemini-2.0-flash"
+            model_name = model or "gemini-2.5-flash"
             payload = {"contents": [{"parts": [{"text": text}]}]}
             if system_prompt:
                 payload["systemInstruction"] = {"parts": [{"text": system_prompt}]}

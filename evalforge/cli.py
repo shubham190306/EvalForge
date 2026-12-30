@@ -69,6 +69,7 @@ def main(argv=None) -> int:
                    default="heuristic",
                    help="llm=OpenAI-compatible; keys from env "
                         "(OPENAI/ANTHROPIC/GEMINI_API_KEY), ollama=local")
+    p.add_argument("--model", help="judge model override, e.g. gemini-2.5-flash")
 
     p = sub.add_parser("history", help="run history, trend and regression alert")
     p.add_argument("--db", default="evalforge_runs.db")
@@ -150,8 +151,9 @@ def main(argv=None) -> int:
             judge = LLMJudge.from_env()
         else:
             from .scale import AnthropicJudge, GeminiJudge, OllamaJudge
-            judge = {"anthropic": AnthropicJudge, "gemini": GeminiJudge,
-                     "ollama": OllamaJudge}[args.judge]()
+            judge_cls = {"anthropic": AnthropicJudge, "gemini": GeminiJudge,
+                         "ollama": OllamaJudge}[args.judge]
+            judge = judge_cls(model=args.model) if args.model else judge_cls()
         result = calibrate_judge(judge, load_calibration_set(args.dataset))
         print(json.dumps(result, indent=2))
         return 0 if (result["kappa"] or 0) >= 0.6 else 1
