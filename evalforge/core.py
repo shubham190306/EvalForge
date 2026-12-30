@@ -282,8 +282,12 @@ class LLMJudge:
     def _http(self, url: str, headers: dict, payload: dict) -> dict:
         req = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                      headers={**headers, "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            return json.loads(resp.read())
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                return json.loads(resp.read())
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")[:500]
+            raise RuntimeError(f"HTTP {exc.code}: {detail}") from exc
 
     def _ask(self, prompt: str) -> dict:
         resp = self.transport(f"{self.base_url}/chat/completions",
