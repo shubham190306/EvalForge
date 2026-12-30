@@ -64,7 +64,11 @@ def main(argv=None) -> int:
 
     p = sub.add_parser("calibrate", help="validate a judge against human labels")
     p.add_argument("--dataset", default="examples/calibration_set.json")
-    p.add_argument("--judge", choices=["heuristic", "llm"], default="heuristic")
+    p.add_argument("--judge", choices=["heuristic", "llm", "anthropic",
+                                       "gemini", "ollama"],
+                   default="heuristic",
+                   help="llm=OpenAI-compatible; keys from env "
+                        "(OPENAI/ANTHROPIC/GEMINI_API_KEY), ollama=local")
 
     p = sub.add_parser("history", help="run history, trend and regression alert")
     p.add_argument("--db", default="evalforge_runs.db")
@@ -140,7 +144,14 @@ def main(argv=None) -> int:
         return 0
     if args.cmd == "calibrate":
         from .credibility import load_calibration_set, calibrate_judge
-        judge = LLMJudge.from_env() if args.judge == "llm" else HeuristicJudge()
+        if args.judge == "heuristic":
+            judge = HeuristicJudge()
+        elif args.judge == "llm":
+            judge = LLMJudge.from_env()
+        else:
+            from .scale import AnthropicJudge, GeminiJudge, OllamaJudge
+            judge = {"anthropic": AnthropicJudge, "gemini": GeminiJudge,
+                     "ollama": OllamaJudge}[args.judge]()
         result = calibrate_judge(judge, load_calibration_set(args.dataset))
         print(json.dumps(result, indent=2))
         return 0 if (result["kappa"] or 0) >= 0.6 else 1
