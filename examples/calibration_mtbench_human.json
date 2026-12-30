@@ -1,0 +1,565 @@
+{
+  "_note": "REAL human labels: MT-Bench human judgments (lmsys/mt_bench_human_judgments, CC-BY-4.0, Zheng et al. 2023). Winner=pass, loser=fail (relative preference). 20 pairs sampled seed=42 from 3355 human votes.",
+  "cases": [
+    {
+      "id": "mt-01-pass",
+      "input": "What is the central dogma of molecular biology? What processes are involved? Who named this?",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "The central dogma of molecular biology is the fundamental principle that explains how genetic information flows within a biological system. It states that DNA is transcribed into RNA, which is then translated into proteins. This means that the genetic information stored in DNA is first copied into RNA, which then serves as a template for the synthesis of proteins.\n\nThe processes involved in the central dogma are:\n\n1. Transcription: The process by which the genetic information in DNA is copied into RNA.\n\n2. Translation: The process by which the genetic information in RNA is used to synthesize proteins.\n\nThe term \"central dogma\" was coined by Francis Crick, one of the co-discoverers of the structure of DNA, in 1958.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_8), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-01-fail",
+      "input": "What is the central dogma of molecular biology? What processes are involved? Who named this?",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "The central dogma of molecular biology is the process by which genetic information is transferred from DNA to RNA and then to proteins. This process is mediated by a series of enzymes, including DNA polymerase, RNA polymerase and ribosomes. The central dogma was named by Francis Crick in 1958.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_8), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-02-pass",
+      "input": "Write a function to find the majority element in a given integer array using the Boyer-Moore Voting Algorithm.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Here's a Python function that finds the majority element in a given integer array using the Boyer-Moore Voting Algorithm:\n\n```python\ndef majority_element(nums):\n    count = 0\n    candidate = None\n\n    for num in nums:\n        if count == 0:\n            candidate = num\n        count += (1 if num == candidate else -1)\n\n    return candidate\n\n# Example usage:\nnums = [2, 2, 1, 1, 1, 2, 2]\nprint(majority_element(nums))  # Output: 2\n```\n\nThis function iterates through the input array `nums` and maintains a count of the current candidate for the majority element. If the count becomes zero, it updates the candidate to the current number. The count is incremented if the current number is equal to the candidate, otherwise, it is decremented. After iterating through the entire array, the candidate will be the majority element.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_44), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-02-fail",
+      "input": "Write a function to find the majority element in a given integer array using the Boyer-Moore Voting Algorithm.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_44), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-03-pass",
+      "input": "Given the following records of stock prices, extract the highest and lowest closing prices for each month in the year 2022. Return the results as a CSV string, with one line allocated for each month.\nDate,Open,High,Low,Close,Volume\n2022-01-01,150.02,155.28,148.50,153.80,15678900\n2022-01-02,154.32,157.25,153.48,156.25,19874500\n2022-02-01,160.50,163.28,159.50,161.80,14326700\n2022-02-02,161.80,164.25,161.30,163.90,17689200\n2022-03-01,165.40,168.35,163.10,166.80,16253400\n2022-03-02,167.00,169.85,165.50,168.20,19568100",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Date,Open,High,Low,Close,Volume\n2022-01-01,150.02,155.28,148.50,153.80,15678900\n2022-01-02,154.32,157.25,153.48,156.25,19874500\n2022-02-01,160.50,163.28,159.50,161.80,14326700\n2022-02-02,161.80,164.25,161.30,163.90,17689200\n2022-03-01,165.40,168.35,163.10,166.80,16253400\n2022-03-02,167.00,169.85,165.50,168.20,19568100",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_35), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-03-fail",
+      "input": "Given the following records of stock prices, extract the highest and lowest closing prices for each month in the year 2022. Return the results as a CSV string, with one line allocated for each month.\nDate,Open,High,Low,Close,Volume\n2022-01-01,150.02,155.28,148.50,153.80,15678900\n2022-01-02,154.32,157.25,153.48,156.25,19874500\n2022-02-01,160.50,163.28,159.50,161.80,14326700\n2022-02-02,161.80,164.25,161.30,163.90,17689200\n2022-03-01,165.40,168.35,163.10,166.80,16253400\n2022-03-02,167.00,169.85,165.50,168.20,19568100",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Sure, I can help you with that. Here's the code to extract the highest and lowest closing prices for each month in the year 2022:\n\n```\nimport csv\n\n# Open the CSV file and read the data\nwith open('stock_prices.csv', 'r') as file:\n    reader = csv.DictReader(file)\n    data = [row for row in reader]\n\n# Create a dictionary to store the highest and lowest closing prices for each month\nmonthly_prices = {}\n\n# Loop through the data and extract the highest and lowest closing prices for each month\nfor row in data:\n    date = row['Date']\n    month = date.split('-')[1]\n    close = float(row['Close'])\n    \n    if month not in monthly_prices:\n        monthly_prices[month] = {'high': close, 'low': close}\n    else:\n        if close > monthly_prices[month]['high']:\n            monthly_prices[month]['high'] = close\n        if close < monthly_prices[month]['low']:\n            monthly_prices[month]['low'] = close\n\n# Create a CSV string with the highest and lowest closing prices for each month\ncsv_string = 'Month,Highest Closing Price,Lowest Closing Price\\n'\nfor month in monthly_prices:\n    high = monthly_prices[month]['high']\n    low = monthly_prices[month]['low']\n    csv_string += f'{month},{high},{low}\\n'\n\n# Print the CSV string\nprint(csv_string)\n```\n\nAssuming the data is stored in a CSV file named `stock_prices.csv`, this code will output a CSV string with the highest and lowest closing prices for each month in the year 2022.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_35), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-04-pass",
+      "input": "Given the following data, identify the company with the highest profit in 2021 and provide its CEO's name:\na) Company X, with CEO Amy Williams, reported $30 billion in revenue and a $3 billion profit in 2021.\nb) Company Y, led by CEO Mark Thompson, posted a $60 billion revenue and a $6 billion profit in the same year.\nc) Company Z, under CEO Sarah Johnson, announced a $20 billion revenue and a $7 billion profit in 2021.\nd) Company W, managed by CEO James Smith, revealed a $300 billion revenue with a $21 billion profit in 2021.\ne) Company V, with CEO Lisa Brown, reported a $200 billion revenue and a $25 billion profit in 2021.\nf) Company U, under CEO John White, posted a $180 billion revenue and a $20 billion profit in the same year.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "The company with the highest profit in 2021 is Company V, led by CEO Lisa Brown, with a $25 billion profit on $200 billion revenue.\n\nHowever, it is important to note that the other companies mentioned in the question also reported significant profits, and the size of the company does not necessarily indicate its profitability.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_17), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-04-fail",
+      "input": "Given the following data, identify the company with the highest profit in 2021 and provide its CEO's name:\na) Company X, with CEO Amy Williams, reported $30 billion in revenue and a $3 billion profit in 2021.\nb) Company Y, led by CEO Mark Thompson, posted a $60 billion revenue and a $6 billion profit in the same year.\nc) Company Z, under CEO Sarah Johnson, announced a $20 billion revenue and a $7 billion profit in 2021.\nd) Company W, managed by CEO James Smith, revealed a $300 billion revenue with a $21 billion profit in 2021.\ne) Company V, with CEO Lisa Brown, reported a $200 billion revenue and a $25 billion profit in 2021.\nf) Company U, under CEO John White, posted a $180 billion revenue and a $20 billion profit in the same year.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Company W has the highest profit in 2021 with $21 billion. Its CEO's name is James Smith.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_17), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-05-pass",
+      "input": "You have been tasked with designing a solar-powered water heating system for a residential building. Describe the key components and considerations you would include in your design. Design a five-step workflow.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "1. Key components:\na. Solar panels: Solar panels are the most important component of a solar-powered water heating system. They convert solar energy into electricity, which is then used to heat water.\nb. Water tank: The water tank is where the water is stored and heated.\nc. Heat exchanger: The heat exchanger is a device that transfers heat from one medium to another. It is used to transfer heat from the solar panels to the water tank.\nd. Pump: The pump is used to circulate water through the system.\ne. Controller: The controller is used to control the operation of the system.\nf. Thermostat: The thermostat is used to control the temperature of the water.\ng. Inverter: The inverter is used to convert the DC electricity generated by the solar panels into AC electricity.\nh. Battery: The battery is used to store the electricity generated by the solar panels.\ni. Solar panels: Solar panels are the most important component of a solar-powered water heating system. They convert solar energy into electricity, which is then used to heat water.\nj. Water tank: The water tank is where the water is stored and heated.\nk. Heat exchanger: The heat exchanger is a device that transfers heat from one medium to another. It is used to transfer heat from the solar panels to the water tank.\nl. Pump: The pump is used to circulate water through the system.\nm. Controller: The controller is used to control the operation of the system.\nn. Thermostat: The thermostat is used to control the temperature of the water.\no. Inverter: The inverter is used to convert the DC electricity generated by the solar panels into AC electricity.\np. Battery: The battery is used to store the electricity generated by the solar panels.\n2. Five-step workflow:\na. Step 1: Design the system.\nb. Step 2: Purchase the components.\nc. Step 3: Install the components.\nd. Step 4: Test the system.\ne. Step 5: Maintain the system.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_0), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-05-fail",
+      "input": "You have been tasked with designing a solar-powered water heating system for a residential building. Describe the key components and considerations you would include in your design. Design a five-step workflow.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Step 1: Assessing the Site and Energy Requirements\n- Evaluate the location and orientation of the building to determine the optimal placement for solar panels.\n- Calculate the building's hot water demand, considering factors such as the number of occupants, water usage patterns, and climate.\n- Determine the required system size and storage capacity based on the energy demand and solar resources available.\n\nStep 2: Selecting Key Components\n- Solar collectors: Choose between flat-plate collectors or evacuated tube collectors based on efficiency, cost, and aesthetics.\n- Solar storage tank: Select a well-insulated tank with adequate capacity to store heated water for daily use.\n- Heat exchanger: Choose a suitable heat exchanger to transfer heat from the solar collectors to the storage tank.\n- Backup heating system: Design a backup heating system, such as a gas or electric heater, to provide hot water during periods of low solar radiation.\n- Pump and controller: Select a solar-powered pump and an appropriate controller to regulate the flow of water between the solar collectors and storage tank.\n\nStep 3: Designing the System Layout\n- Plan the layout of the solar collectors on the roof or ground, ensuring they are positioned to maximize solar exposure and minimize shading.\n- Design the piping system to connect the solar collectors, storage tank, heat exchanger, and backup heating system.\n- Ensure proper insulation of pipes to minimize heat loss during water circulation.\n\nStep 4: Installation and Integration\n- Install the solar collectors, storage tank, heat exchanger, pump, and controller according to the designed layout.\n- Integrate the solar water heating system with the building's existing plumbing and electrical systems.\n- Install monitoring equipment to track the system's performance and energy production.\n\nStep 5: Maintenance and Monitoring\n- Regularly inspect and clean the solar collectors to ensure optimal performance.\n- Monitor the system's performance and energy production to identify any issues or inefficiencies.\n- Perform routine maintenance on the pump, controller, and other components to ensure the system's longevity and reliability.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_0), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-06-pass",
+      "input": "How do the stages of life shape our understanding of time and mortality?",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "The stages of life can shape our understanding of time and mortality in a number of ways. As we move through different stages of life, we experience different things and encounter different challenges, which can affect our perspective on time and our own mortality.\n\nFor example, when we are young, we may feel as though we have all the time in the world. We may take for granted the fact that we are healthy and able to do the things we want to do, without giving much thought to the fact that time is limited and our bodies and minds may change as we get older.\n\nAs we get older, however, we may start to feel a greater sense of urgency and a limited amount of time to accomplish the things we want to do. We may become more aware of our own mortality and the fact that time is running out. This can be a difficult stage of life to navigate, as we may feel a sense of regret or anxiety about the things we haven't done or the opportunities we've missed.\n\nUltimately, the stages of life can shape our understanding of time and mortality in different ways, and it's important to be aware of how our perspective on these issues may change as we move through different stages of life. By being mindful of our own mortality and the limited amount of time we have, we can make the most of the time we have and live our lives in a way that is meaningful and fulfilling to us.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_34), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-06-fail",
+      "input": "How do the stages of life shape our understanding of time and mortality?",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "The stages of life can have a significant impact on our understanding of time and mortality. \n\nIn childhood, time may seem endless and mortality may not be fully understood or acknowledged. As we enter adolescence and young adulthood, we may begin to feel a sense of urgency to accomplish certain goals or milestones before time runs out. \n\nAs we enter middle age, we may become more aware of our own mortality and the limited time we have left to achieve our goals. This can lead to a sense of midlife crisis or a renewed focus on making the most of our time. \n\nIn old age, we may become more accepting of our mortality and may focus on leaving a legacy or making peace with our past. \n\nOverall, the stages of life can shape our understanding of time and mortality by influencing our priorities, goals, and perspectives on life.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_34), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-07-pass",
+      "input": "Please describe the concept of machine learning. Could you elaborate on the differences between supervised, unsupervised, and reinforcement learning? Provide real-world examples of each.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Machine learning is a type of artificial intelligence that enables computers to learn from data and improve performance over time. It involves algorithms that can identify patterns in data and make predictions or decisions based on those patterns. There are three main types of machine learning: supervised learning, unsupervised learning, and reinforcement learning. \n\nSupervised learning involves using labeled data to train the algorithm to make predictions. Examples of supervised learning include facial recognition, credit card fraud detection, and speech recognition. \n\nUnsupervised learning involves using unlabeled data to detect patterns and group similar items together. Examples of unsupervised learning include clustering, anomaly detection, and natural language processing. \n\nReinforcement learning involves using rewards and punishments to teach the algorithm how to make decisions. Examples of reinforcement learning include robotics, playing games, and autonomous driving.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_41), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-07-fail",
+      "input": "Please describe the concept of machine learning. Could you elaborate on the differences between supervised, unsupervised, and reinforcement learning? Provide real-world examples of each.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data.\nMachine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data.\nMachine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data. Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data.\nMachine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data. Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data. Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data. Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data. Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data. Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data. Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data. Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data. Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data. Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data. Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data. Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development of algorithms that can learn from and make predictions on data. Machine learning is a type of artificial intelligence that allows computers to learn without being explicitly programmed. It is a subset of AI that focuses on the development o",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_41), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-08-pass",
+      "input": "What are some business etiquette norms when doing business in Japan?",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "When doing business in Japan, it is essential to be aware of and adhere to the local business etiquette norms. Here are some key points to keep in mind:\n\n1. Punctuality: Arriving on time or even a few minutes early is crucial in Japan. Being late is considered disrespectful and can harm your business relationships.\n\n2. Business cards (Meishi): The exchange of business cards is an important ritual in Japan. When presenting your card, hold it with both hands and ensure that the text is facing the recipient. When receiving a card, accept it with both hands, read it carefully, and place it in a cardholder or on the table in front of you. Do not write on or stuff the card into your pocket.\n\n3. Bowing: Bowing is a common form of greeting and showing respect in Japan. The depth and duration of the bow depend on the level of respect you wish to convey. In a business setting, a slight bow (15-30 degrees) is usually appropriate.\n\n4. Addressing others: Use last names with the honorific \"san\" (e.g., Tanaka-san) when addressing Japanese colleagues or business partners. Avoid using first names unless you have been invited to do so.\n\n5. Gift-giving: Exchanging gifts is a common practice in Japanese business culture. Bring a small, high-quality gift from your home country to present to your Japanese counterparts. Gifts should be wrapped and presented with both hands. Do not be surprised if the recipient does not open the gift immediately, as it is customary to open gifts later in private.\n\n6. Dress code: Dress conservatively and professionally in business settings. Dark-colored suits, white shirts, and conservative ties are standard for men, while women should wear modest dresses or suits.\n\n7. Meetings: Meetings in Japan are often formal and structured. Prepare well in advance, and provide any materials or presentations in both English and Japanese if possible. Avoid interrupting or speaking out of turn, as this can be seen as disrespectful.\n\n8. Decision-making: Japanese business culture values consensus and group harmony. Decision-making can be slow and may involve multiple layers of approval. Be patient and avoid pushing for immediate decisions.\n\n9. Non-verbal communication: Pay attention to non-verbal cues, as Japanese people often communicate indirectly. Silence can be a sign of respect or contemplation, so do not feel the need to fill every pause in conversation.\n\n10. Socializing: Building relationships is essential in Japanese business culture. Be prepared to attend after-work social events, such as dinners or drinks, as these are important opportunities to strengthen connections with your Japanese counterparts. However, remember to maintain a level of professionalism and avoid discussing business during these events unless your Japanese colleagues initiate the conversation.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_40), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-08-fail",
+      "input": "What are some business etiquette norms when doing business in Japan?",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "When doing business in Japan, it is important to respect the business etiquette norms. Some of these norms include: respecting the hierarchy, avoiding direct eye contact, using formal titles and last names, avoiding physical contact, being punctual, and avoiding criticism. It is also important to be aware of the different business cultures and to be mindful of the nonverbal cues.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_40), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-09-pass",
+      "input": "How many integers are in the solution of the inequality |x + 5| < 10",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "To solve the inequality |x + 5| < 10, we can break it down into two separate inequalities:\n\n1. When (x + 5) is positive or zero:\nx + 5 < 10\nx < 10 - 5\nx < 5\n\n2. When (x + 5) is negative:\n-(x + 5) < 10\n-x - 5 < 10\n-x < 10 + 5\n-x < 15\nx > -15\n\nNow, we can combine the two inequalities:\n-15 < x < 5\n\nThe integers that satisfy this inequality are -14, -13, -12, -11, -10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, and 4. There are a total of 19 integers in the solution of the inequality |x + 5| < 10.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_53), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-09-fail",
+      "input": "How many integers are in the solution of the inequality |x + 5| < 10",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "The absolute value of x + 5 is equal to 10 - |x| - 5, where |x| is the absolute value of x.\n\nSo the solution of the inequality |x + 5| < 10 can be rewritten as:\n\n|x| < 5\n\nor\n\n-5 < x < 5\n\nTherefore, there are 4 integers in the solution of the inequality |x + 5| < 10: -4, -3, -2, and -1.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_53), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-10-pass",
+      "input": "Discuss antitrust laws and their impact on market competition. Compare the antitrust laws in US and China along with some case studies.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Antitrust laws, also known as competition laws, are regulations that promote and maintain market competition by regulating anti-competitive conduct by companies. These laws aim to prevent practices that restrain trade, such as monopolies, cartels, and mergers that could potentially harm consumers by limiting choice, raising prices, or stifling innovation.\n\nImpact on Market Competition:\nAntitrust laws have a significant impact on market competition. They ensure that businesses compete fairly and do not engage in practices that could harm consumers or other businesses. By preventing the formation of monopolies and promoting fair competition, antitrust laws help to create a level playing field for all businesses, fostering innovation, and ensuring that consumers have access to a wide range of products and services at competitive prices.\n\nComparison of Antitrust Laws in the US and China:\n\n1. Legal Framework:\nIn the United States, antitrust laws are primarily governed by three federal acts: the Sherman Antitrust Act of 1890, the Clayton Act of 1914, and the Federal Trade Commission Act of 1914. These acts are enforced by the Department of Justice (DOJ) and the Federal Trade Commission (FTC).\n\nIn China, the Anti-Monopoly Law (AML) was enacted in 2008 and is the primary legislation governing antitrust matters. The AML is enforced by the State Administration for Market Regulation (SAMR), which was formed in 2018 through the merger of three previous antitrust enforcement agencies.\n\n2. Scope and Objectives:\nBoth the US and Chinese antitrust laws share the common objective of promoting fair competition and protecting consumer welfare. However, the Chinese AML also emphasizes the importance of protecting the public interest and promoting the healthy development of the socialist market economy.\n\n3. Enforcement:\nIn the US, antitrust enforcement is primarily carried out by the DOJ and the FTC, which have the authority to investigate and prosecute antitrust violations. Private parties can also bring lawsuits for damages resulting from antitrust violations.\n\nIn China, the SAMR is responsible for antitrust enforcement, including investigating and penalizing anti-competitive conduct. Private parties can also bring lawsuits for damages resulting from antitrust violations, but such private enforcement is less common compared to the US.\n\nCase Studies:\n\n1. United States v. Microsoft Corporation (2001):\nIn this landmark case, the US government accused Microsoft of monopolistic practices, including bundling its Internet Explorer browser with its Windows operating system, which allegedly stifled competition in the browser market. The case was eventually settled, with Microsoft agreeing to make it easier for consumers to use competing browsers and share certain technical information with rivals.\n\n2. Qualcomm Antitrust Cases (US and China):\nIn 2015, Qualcomm, a leading semiconductor and telecommunications equipment company, faced antitrust investigations in both the US and China. In China, the company was fined $975 million for violating the AML by abusing its dominant position in the market and charging excessive licensing fees for its patents. In the US, the FTC accused Qualcomm of using anti-competitive tactics to maintain its monopoly in the supply of modem chips for mobile phones. The case was initially ruled in favor of the FTC, but the decision was later overturned on appeal in 2020.\n\nIn conclusion, antitrust laws play a crucial role in maintaining market competition and protecting consumer welfare. While the US and China have different legal frameworks and enforcement mechanisms, both countries share the common goal of promoting fair competition and preventing anti-competitive practices.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_10), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-10-fail",
+      "input": "Discuss antitrust laws and their impact on market competition. Compare the antitrust laws in US and China along with some case studies.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Antitrust laws are a set of regulations designed to promote and maintain fair competition in markets. These laws aim to prevent anticompetitive practices that can harm consumers, such as price-fixing, monopolies, and mergers that reduce competition. In this essay, we will discuss antitrust laws and their impact on market competition, compare the antitrust laws in the US and China, and analyze some case studies.\n\nAntitrust laws have a significant impact on market competition. These laws promote competition by preventing anticompetitive practices that can harm consumers. For example, antitrust laws prohibit price-fixing, which is when competitors agree to set prices at a certain level. This practice can lead to higher prices for consumers and reduced competition. Antitrust laws also prevent monopolies, which occur when a single company dominates a market. Monopolies can lead to higher prices, reduced innovation, and poorer quality products. Antitrust laws also regulate mergers and acquisitions to ensure that they do not reduce competition in the market.\n\nThe US has a comprehensive set of antitrust laws, including the Sherman Act, the Clayton Act, and the Federal Trade Commission Act. The Sherman Act prohibits anticompetitive practices such as price-fixing, monopolies, and boycotts. The Clayton Act prohibits anticompetitive mergers and acquisitions. The Federal Trade Commission Act gives the Federal Trade Commission (FTC) the authority to enforce antitrust laws.\n\nIn contrast, China has a relatively new set of antitrust laws. The Anti-Monopoly Law (AML) was enacted in 2008 and has been amended several times since then. The AML prohibits anticompetitive practices such as price-fixing, monopolies, and abuse of dominant market position. The AML also regulates mergers and acquisitions to ensure that they do not reduce competition in the market.\n\nOne notable case study involving antitrust laws in the US is the Microsoft case. In 1998, the US Department of Justice (DOJ) filed an antitrust lawsuit against Microsoft, alleging that the company had engaged in anticompetitive practices. The DOJ argued that Microsoft had used its dominant position in the market to harm competitors, such as Netscape. The case was eventually settled in 2002, with Microsoft agreeing to a consent decree that required the company to make changes to its business practices.\n\nIn China, the antitrust case study that has received the most attention is the investigation into the practices of Didi Chuxing, the country's largest ride-hailing company. In 2018, the National Development and Reform Commission (NDRC) launched an investigation into Didi's practices, alleging that the company had engaged in anticompetitive behavior. The NDRC argued that Didi had used its dominant position in the market to harm competitors, such as Meituan. The investigation was eventually settled in 2020, with Didi agreeing to make changes to its business practices.\n\nIn conclusion, antitrust laws have a significant impact on market competition. The US has a comprehensive set of antitrust laws, while China has a relatively new set of laws. The Microsoft case in the US and the investigation into Didi Chuxing in China are notable case studies that illustrate the impact of antitrust laws on market competition.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_10), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-11-pass",
+      "input": "Implement a program to find the common elements in two arrays without using any extra data structures.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Sure, here's a Python program that finds the common elements in two arrays without using any extra data structures:\n\n```python\ndef find_common_elements(arr1, arr2):\n    common_elements = []\n    for i in range(len(arr1)):\n        for j in range(len(arr2)):\n            if arr1[i] == arr2[j]:\n                common_elements.append(arr1[i])\n                arr2.pop(j)\n                break\n    return common_elements\n\n# Example usage\narr1 = [1, 2, 3, 4, 5]\narr2 = [4, 5, 6, 7, 8]\nprint(find_common_elements(arr1, arr2))  # Output: [4, 5]\n```\n\nIn this program, we iterate through each element in the first array and compare it with each element in the second array. If we find a match, we add the element to a list of common elements and remove it from the second array to avoid counting it twice. Finally, we return the list of common elements.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_0), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-11-fail",
+      "input": "Implement a program to find the common elements in two arrays without using any extra data structures.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "```\ndef findCommonElements(arr1, arr2): \n    # Traverse both arrays \n    for i in range(len(arr1)): \n        # Check if element is present in both arrays \n        if arr1[i] == arr2[i]: \n            # Add element to common elements list \n            common_elems.append(arr1[i]) \n  \n    # Return common elements \n    return common_elems\n```",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_0), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-12-pass",
+      "input": "When a number is divided by 10, the remainder is 4. What is the remainder when twice the number is divided by 4?",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Let's call the number \"x\". \n\nIf x is divided by 10 and the remainder is 4, we can write this as:\n\nx = 10a + 4, where \"a\" is some integer.\n\nNow, we want to find the remainder when twice x is divided by 4. \n\nTwice x is 2x, so we can substitute our expression for x:\n\n2x = 2(10a + 4) = 20a + 8\n\nNow we divide 20a + 8 by 4 to find the remainder:\n\n20a + 8 = 4(5a + 2) + 0\n\nSo the remainder is 0.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_55), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-12-fail",
+      "input": "When a number is divided by 10, the remainder is 4. What is the remainder when twice the number is divided by 4?",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Let's call the original number x.\n\nWe know that when x is divided by 10, the remainder is 4, which can be expressed as:\n\nx = 10q + 4\n\nwhere q is the quotient.\n\nNow, we need to find the remainder when twice the number is divided by 4. We can start by dividing x by 4:\n\nx = 4r\n\nwhere r is the quotient.\n\nNow, we can substitute this expression for x into the first equation:\n\n10q + 4 = 4r\n\nSimplifying, we get:\n\n10q + 4 = 4r\n\n10q = 4r - 4\n\nq = r/5\n\nNow, we can substitute this expression for q into the original equation:\n\nx = 10r/5 + 4\n\nSo, the remainder when twice the number is divided by 4 is 4.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_55), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-13-pass",
+      "input": "How do the stages of life shape our understanding of time and mortality?",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "The stages of life have a profound impact on our understanding of time and mortality:\n\n\u2022 Childhood: As children, our sense of time is often very present-focused. We have a limited understanding of the past and future. Our mortality is also not a salient concern. We feel a sense of timelessness and invincibility.\n\n\u2022 Adolescence: In our teenage years, we start to develop a deeper sense of personal identity and think more about the future, especially our future hopes and dreams. However, mortality still feels distant. We continue to feel a sense of invincibility that \"it won't happen to me.\"\n\n\u2022 Early adulthood: In our 20s and 30s, we start to grapple more with life's responsibilities and the passage of time. As we make long-term commitments to relationships and careers, the future becomes more salient. However, for most, mortality remains an abstract concept. We feel we still have plenty of time. \n\n\u2022 Middle age: In our 40s and 50s, our sense of mortality starts to hit home. We realize we have lived more of our lives than we have left. Regrets over past mistakes and lost opportunities often emerge. We strive to make the remaining time meaningful. \n\n\u2022 Later life: In our 60s and beyond, our sense of mortality is acute. Time is perceived as increasingly fleeting, and we reflect a lot on our lives and legacies. However, for some, this also brings a sense of wisdom, growth, and acceptance of the life cycle.\n\nSo in essence, as we age and pass through life's stages, our perception of time speeds up, and our sense of mortality becomes more concrete and profound. But for some, this also leads to greater meaning, wisdom, and well-being.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (author_3), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-13-fail",
+      "input": "How do the stages of life shape our understanding of time and mortality?",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "The stages of life shape our understanding of time and mortality in various ways. As children, we have no concept of death and are unaware of the passing of time. As we reach adulthood, we become more aware of our mortality and the limited time we have in life. We begin to prioritize our goals and make decisions with a greater sense of urgency. As we age, we become more accepting of our mortality and learn to appreciate the present moment. We understand that time is limited and use it more wisely.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (author_3), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-14-pass",
+      "input": "Could you write a captivating short story beginning with the sentence: The old abandoned house at the end of the street held a secret that no one had ever discovered.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "The old abandoned house at the end of the street held a secret that no one had ever discovered. Overgrown with ivy and surrounded by a wrought iron fence, it stood as a dark sentinel in the once vibrant neighborhood. Children whispered stories of ghosts and monsters that resided within, while adults dismissed it as a mere relic of the past. But in the dead of night, when the moon cast long shadows and the wind whistled through the trees, the house seemed to come alive.\n\nOne autumn evening, a new family moved into the neighborhood. They came with a young daughter, Emily, who had a curious nature and a wild imagination. Her parents warned her to keep away from the old house, but Emily couldn't resist its allure. She wondered what secrets lay within, and as days turned into weeks, her curiosity grew stronger.\n\nIt was a chilly October night when Emily decided to venture towards the abandoned house. The sky was painted with hues of orange and purple, as the sun sunk below the horizon. She approached the fence and, with a little effort, managed to pry open a gap just wide enough for her to slip through. Her heart raced with excitement and trepidation as she stepped onto the property.\n\nThe house loomed above her, its windows like dark, empty eyes watching her every move. She gathered her courage and pushed open the creaking front door. Inside, the air was heavy with dust and the remnants of memories long forgotten. Emily's footsteps echoed through the dimly lit halls as she explored the house, finding antique furniture covered in white sheets and walls adorned with faded photographs.\n\nAs she ascended a narrow staircase, she noticed a door that seemed out of place. It was smaller than the others, and the wood appeared newer, as if it had been replaced at some point. Emily hesitated for a moment before turning the handle and stepping inside.\n\nThe room was unlike any other in the house. It was bright and filled with an assortment of books, toys, and paintings. At the center of the room stood a magnificent carousel, its intricate carvings and vibrant colors appearing untouched by the passage of time. Emily approached the carousel, her eyes wide with wonder.\n\nAs her fingers brushed against one of the horses, the carousel sprang to life. It began to spin, and a haunting melody filled the air. The room seemed to transform before her eyes, as the walls melted away to reveal a lush forest filled with fireflies and strange, ethereal creatures.\n\nEmily's heart pounded in her chest as she realized that the house was not home to ghosts or monsters, but rather a gateway to another world. She hesitated for a moment, torn between the safety of her own world and the allure of the unknown.\n\nWith a deep breath, Emily climbed onto the carousel and grasped the pole of a magnificent steed. It was a decision that would change her life forever. As the carousel spun faster and the music grew louder, she was swept away into the heart of a magical world, a world that had been waiting patiently for someone brave enough to uncover its secrets.\n\nAnd so began Emily's extraordinary adventures, as she unlocked the mysteries of the old abandoned house at the end of the street and journeyed through a realm of wonder and enchantment. But that, dear reader, is a story for another time.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (author_4), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-14-fail",
+      "input": "Could you write a captivating short story beginning with the sentence: The old abandoned house at the end of the street held a secret that no one had ever discovered.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "The old abandoned house at the end of the street held a secret that no one had ever discovered. For years, the locals had whispered about the strange noises and faint lights that would sometimes emanate from the creaky old mansion, but no one had ever dared to venture inside. That was until a group of teenagers, determined to uncover the mystery, decided to explore the house one night.\n\nAs they crept through the overgrown garden and pushed open the rusty front door, the group was met with a musty smell that seemed to seep into their bones. They cautiously made their way through the dimly lit hallway, their flashlights casting eerie shadows on the peeling wallpaper. Suddenly, they heard a faint whispering coming from one of the rooms upstairs.\n\nHeart racing, the bravest of the group, a girl named Emily, led the way up the creaky staircase. As they approached the door, the whispering grew louder, but the door was locked. They searched for a key, but found none. Emily then noticed a small keyhole and peered inside. What she saw made her gasp in shock.\n\nThe room was filled with old books, scrolls, and strange artifacts, but what caught her attention was a small, glowing orb in the center of the room. As she reached for it, a voice boomed from behind her, \"What do you think you're doing here?\" Emily turned to see an old man with piercing eyes and a stern face.\n\nThe man, who introduced himself as the last surviving member of a family of wizards, explained that the house had been passed down through generations of his family, who had used it to practice their magic. He had been living there alone for years, guarding the secrets that lay within.\n\nEmily and her friends listened in awe as the man shared stories of his family's magical prowess. He even showed them a few tricks of his own. As the night drew to a close, the man made the teenagers promise that they would keep his family's secrets safe and never reveal them to anyone.\n\nAs they left the old abandoned house, the group couldn't believe what they had just experienced. They had uncovered a secret that no one had ever known, and they had made a new friend in the process. From that day on, they would never look at the old abandoned house at the end of the street in the same way again.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (author_4), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-15-pass",
+      "input": "Photosynthesis is a vital process for life on Earth. Could you outline the two main stages of photosynthesis, including where they take place within the chloroplast, and the primary inputs and outputs for each stage?",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Photosynthesis is a crucial process that allows plants, algae, and some bacteria to convert sunlight into chemical energy in the form of glucose. It occurs in two main stages: the light-dependent reactions and the light-independent reactions (also known as the Calvin cycle).\n\n1. Light-dependent reactions:\n- Location: These reactions take place in the thylakoid membranes within the chloroplasts.\n- Primary inputs: Light energy (from the sun), water (H2O), and NADP+ (nicotinamide adenine dinucleotide phosphate) as an electron acceptor, and ADP (adenosine diphosphate) with an inorganic phosphate group (Pi).\n- Primary outputs: Oxygen (O2) is produced as a byproduct from the splitting of water molecules, while ATP (adenosine triphosphate) is generated as an energy source, and NADPH (reduced form of NADP+) is produced as an electron carrier.\n\nDuring the light-dependent reactions, chlorophyll and other pigments in the thylakoid membranes absorb light energy, which excites electrons. These high-energy electrons are transferred through a series of proteins in the electron transport chain, generating ATP and NADPH in the process. The electrons lost by chlorophyll are replaced by splitting water molecules, which releases oxygen gas as a byproduct.\n\n2. Light-independent reactions (Calvin cycle):\n- Location: These reactions occur in the stroma of the chloroplasts.\n- Primary inputs: Carbon dioxide (CO2), ATP, and NADPH (produced during the light-dependent reactions).\n- Primary outputs: Glucose (C6H12O6) and other sugars, as well as ADP, Pi, and NADP+ (which are recycled back into the light-dependent reactions).\n\nThe Calvin cycle uses the energy stored in ATP and the electrons carried by NADPH to fix carbon dioxide into an organic molecule through a series of enzyme-catalyzed reactions. The final product is glucose, which can be used by the plant for energy, growth, and repair. The ADP, Pi, and NADP+ produced in the Calvin cycle are then recycled back into the light-dependent reactions to continue the process of photosynthesis.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_11), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-15-fail",
+      "input": "Photosynthesis is a vital process for life on Earth. Could you outline the two main stages of photosynthesis, including where they take place within the chloroplast, and the primary inputs and outputs for each stage?",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Photosynthesis is a process that takes place in the chloroplasts of plant cells. It consists of two stages: the light-dependent reaction and the light-independent reaction. The light-dependent reaction takes place on the thylakoid membrane and uses energy from sunlight to produce ATP and NADPH. The light-independent reaction takes place on the stroma side of the chloroplast and uses ATP and NADPH to produce glucose. The primary inputs for the light-dependent reaction are sunlight and water, and the primary output is ATP and NADPH. The primary inputs for the light-independent reaction are ATP and NADPH, and the primary output is glucose.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_11), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-16-pass",
+      "input": "Describe five key principles in evaluating an argument in analytical writing.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Sure, here are five key principles in evaluating an argument in analytical writing:\n\n1. Clarity: The argument should be clear and easy to understand. The writer should use clear language and avoid ambiguity or vagueness.\n\n2. Coherence: The argument should be logically consistent and coherent. The writer should ensure that each point flows logically from the previous one and that the overall argument makes sense.\n\n3. Evidence: The argument should be supported by evidence. The writer should provide evidence to support their claims, and the evidence should be relevant, reliable, and sufficient.\n\n4. Counterarguments: The writer should address counterarguments. They should anticipate objections to their argument and address them in a thoughtful and persuasive manner.\n\n5. Relevance: The argument should be relevant to the topic at hand. The writer should ensure that their argument is directly related to the topic and that it addresses the key issues at stake.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_17), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-16-fail",
+      "input": "Describe five key principles in evaluating an argument in analytical writing.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Here are five key principles in evaluating an argument in analytical writing:\n\n1. Identify the argument's main conclusion and supporting evidence. Analyze whether the evidence actually supports the conclusion. Look for logical fallacies or weak evidence. \n\n2. Evaluate the credibility and expertise of the sources cited. Consider potential biases or limitations. Determine if contrary evidence or alternative perspectives have been overlooked.\n\n3. Analyze the overall structure and logic of the argument. Look for logical fallacies like circular reasoning, false dichotomies, or strawmen. Check if the argument makes unwarranted assumptions or generalizations.\n\n4. Consider alternative explanations or counterevidence that could weaken the argument. Discuss the implications and significance of these alternatives. \n\n5. Evaluate the rhetoric and language used. Determine if emotive or manipulative language is being used in place of logical reasoning. Look for vague or ambiguous terms that require clarification. \n\nIn summary, a strong analytical evaluation will thoroughly analyze the evidence and logic, consider alternative perspectives, examine the rhetoric, and ultimately determine how persuasive and convincing the overall argument is. The evaluation should be fair but critical, discussing both the strengths and weaknesses of the argument.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_17), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-17-pass",
+      "input": "Please explain the differences between exothermic and endothermic reactions, and include the criteria you used to distinguish between them. Additionally, please provide a real-world example to illustrate your explanation.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Exothermic and endothermic reactions are two types of chemical reactions that differ in terms of the energy they release or absorb.\n\nExothermic reactions release energy in the form of heat, light, or sound. In an exothermic reaction, the products have less energy than the reactants, and the difference in energy is released as heat. Exothermic reactions are characterized by a negative change in enthalpy (\u0394H), meaning that the reaction releases heat. Examples of exothermic reactions include combustion reactions, such as burning wood or gasoline, and the reaction between baking soda and vinegar.\n\nEndothermic reactions, on the other hand, absorb energy from their surroundings. In an endothermic reaction, the products have more energy than the reactants, and the difference in energy is absorbed from the surroundings. Endothermic reactions are characterized by a positive change in enthalpy (\u0394H), meaning that the reaction absorbs heat. Examples of endothermic reactions include the reaction between baking soda and citric acid in cold packs, and the reaction between water and ammonium nitrate in instant cold packs.\n\nThe criteria used to distinguish between exothermic and endothermic reactions is the change in enthalpy (\u0394H) of the reaction. If \u0394H is negative, the reaction is exothermic, and if \u0394H is positive, the reaction is endothermic.\n\nA real-world example of an exothermic reaction is the combustion of gasoline in a car engine. The reaction between gasoline and oxygen in the engine produces carbon dioxide, water, and energy in the form of heat and light. This energy is used to power the car and move it forward.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (author_0), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-17-fail",
+      "input": "Please explain the differences between exothermic and endothermic reactions, and include the criteria you used to distinguish between them. Additionally, please provide a real-world example to illustrate your explanation.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Exothermic reactions are those that involve the release of heat energy, while endothermic reactions involve the absorption of heat energy. The main criteria used to distinguish between the two is the direction of heat flow; exothermic reactions have heat flowing out of the system, while endothermic reactions have heat flowing into the system. A real-world example of an exothermic reaction is the burning of fuel, such as gasoline, which releases heat energy in the form of heat and light.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (author_0), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-18-pass",
+      "input": "Draft a professional email seeking your supervisor's feedback on the 'Quarterly Financial Report' you prepared. Ask specifically about the data analysis, presentation style, and the clarity of conclusions drawn. Keep the email short and to the point.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Here is a draft:\n\nDear [Supervisor's name], \n\nI have finalized the Quarterly Financial Report for the department. Before distributing it further, I wanted to seek your feedback and input on the report. Specifically:\n\n1. Are the data analysis and insights in the report clear and impactful? Have I drawn the right conclusions from the financial numbers?\n\n2. Is the presentation style, including charts, tables, and visuals effective in conveying the key highlights? \n\n3. Are the conclusions and recommendations articulated clearly and persuasively based on the analysis? \n\nPlease let me know if you have any feedback or suggestions for improvement. I am happy to revise the report before sharing it with the wider team.\n\nThank you,\n[Your name]",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_20), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-18-fail",
+      "input": "Draft a professional email seeking your supervisor's feedback on the 'Quarterly Financial Report' you prepared. Ask specifically about the data analysis, presentation style, and the clarity of conclusions drawn. Keep the email short and to the point.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Subject: Request for Feedback on Quarterly Financial Report\n\nDear [Supervisor's Name],\n\nI hope this email finds you well. I am writing to request your feedback on the Quarterly Financial Report that I prepared for the company. I would appreciate your input on the data analysis, presentation style, and clarity of conclusions drawn.\n\nMy goal was to provide a comprehensive overview of the company's financial performance over the past quarter. I have included a detailed analysis of the revenue and expenses, along with key trends and insights that I believe are relevant for the company's growth.\n\nHowever, I understand that there is always room for improvement, and I value your opinion. Your feedback will help me identify areas where I can improve my skills and knowledge in financial reporting.\n\nI have attached a copy of the report for your review. Please let me know if you have any questions or require further clarification.\n\nThank you in advance for your time and attention.\n\nBest regards,\n\n[Your Name]",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_20), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-19-pass",
+      "input": "Explain what's base rate fallacy and list five specific examples of how politicians use it for campaigns.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Base rate fallacy is a cognitive bias that occurs when people ignore the base rate of an event and focus on the specific information.\nPoliticians use base rate fallacy to influence voters by focusing on specific information that is relevant to the voters. For example, a politician may say that the crime rate in a certain area is high, but the crime rate is actually lower than the national average.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_53), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-19-fail",
+      "input": "Explain what's base rate fallacy and list five specific examples of how politicians use it for campaigns.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "The base rate fallacy is a cognitive bias that occurs when people rely too heavily on the first piece of information they receive on a topic, often disregarding any additional information that contradicts the original piece. This can lead to people making decisions that are not based on the full picture, and can be exploited by politicians to influence voters.\n\n1. Politicians can use the base rate fallacy to their advantage by emphasizing a single point in their campaigns, such as their stance on a particular issue, in order to make themselves appear more favorable to voters.\n2. Politicians can also use the base rate fallacy to create an us-versus-them mentality by focusing on the differences between their opponents and themselves, rather than the similarities.\n3. Politicians can use the base rate fallacy to their advantage by emphasizing their past accomplishments, regardless of whether or not they are relevant to the current situation.\n4. Politicians can use the base rate fallacy to their advantage by focusing on the negative aspects of their opponents, rather than their own positive attributes.\n5. Politicians can use the base rate fallacy to their advantage by emphasizing their support for certain groups or causes, regardless of whether or not they have done anything to back up their claims.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_53), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-20-pass",
+      "input": "Implement a program to find the common elements in two arrays without using any extra data structures.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "Sure, here's a Python program that finds the common elements in two arrays without using any extra data structures:\n\n```python\ndef find_common_elements(arr1, arr2):\n    common_elements = []\n    for i in range(len(arr1)):\n        for j in range(len(arr2)):\n            if arr1[i] == arr2[j]:\n                common_elements.append(arr1[i])\n                arr2.pop(j)\n                break\n    return common_elements\n\n# Example usage\narr1 = [1, 2, 3, 4, 5]\narr2 = [4, 5, 6, 7, 8]\nprint(find_common_elements(arr1, arr2))  # Output: [4, 5]\n```\n\nIn this program, we iterate through each element in the first array and compare it with each element in the second array. If we find a match, we add the element to a list of common elements and remove it from the second array to avoid counting it twice. Finally, we return the list of common elements.",
+      "human_pass": true,
+      "human_note": "Real human expert vote (expert_50), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    },
+    {
+      "id": "mt-20-fail",
+      "input": "Implement a program to find the common elements in two arrays without using any extra data structures.",
+      "category": "mt-bench-human",
+      "source": "mt-bench-human-judgments",
+      "checks": [],
+      "rubric": {
+        "must_include": [],
+        "must_not_include": []
+      },
+      "output": "You can implement a program to find the common elements in two arrays without using any extra data structures by using nested loops. Here's an example in Python:\n\n```python\ndef find_common_elements(arr1, arr2):\n    # Iterate through each element in the first array\n    for i in range(len(arr1)):\n        # Iterate through each element in the second array\n        for j in range(len(arr2)):\n            # If the elements are equal, print the common element\n            if arr1[i] == arr2[j]:\n                print(arr1[i], end=' ')\n\n# Example usage\narr1 = [1, 2, 3, 4, 5]\narr2 = [3, 4, 5, 6, 7]\nfind_common_elements(arr1, arr2)\n```\n\nThis program will output:\n\n```\n3 4 5\n```\n\nKeep in mind that this approach has a time complexity of O(n^2) due to the nested loops. If you were allowed to use extra data structures, you could improve the time complexity by using a set or a hash table.",
+      "human_pass": false,
+      "human_note": "Real human expert vote (expert_50), lmsys/mt_bench_human_judgments CC-BY-4.0; preference label"
+    }
+  ]
+}
