@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.0 — live LLM judge
+- Calibrate CLI: anthropic/gemini/ollama judges + --model override.
+- Provider fixes from live runs: Gemini default 2.5-flash, HTTP error
+  detail surfaced, User-Agent header (Cloudflare 1010), 429 retry/backoff.
+- Live calibration: GPT-OSS 120B via Groq, agreement 93.75%, kappa 0.875
+  on the synthetic 16-case set.
+
 ## 3.1.1 — packaging fix
 - Ship examples data files in the wheel so `evalforge demo` works
   from a pip install. First PyPI release was 3.1.0.

@@ -181,6 +181,21 @@ changelog/contributing, RAG + Hindi/Hinglish worked examples
 python -m unittest discover -s tests -v   # 102 tests, no network, no key
 ```
 
+## Live judge calibration (30 Dec 2026)
+
+LLM judge = `openai/gpt-oss-120b` via Groq, run against the bundled
+16-case calibration set (labels are synthetic demo labels, n=16 — a
+pipeline proof, not yet real-human validation):
+
+- **Agreement 93.75% (15/16), Cohen's kappa 0.875 — strong**
+- ECE 0.036; all 8 good answers passed
+- 1 miss: a fluent-but-wrong answer scored 0.73, just over the 0.7 bar
+  (the judge's own rationale noticed the flaw but averaged it away —
+  dimension-minimum scoring is the planned fix)
+
+Reproduce: `evalforge calibrate --judge llm --dataset examples/calibration_set.json`
+with `EVALFORGE_JUDGE_*` env vars set for your provider.
+
 ## Honest limits
 
 - Demo data and both demo models are synthetic; pass rates prove the harness works, not that any real bot is good.
