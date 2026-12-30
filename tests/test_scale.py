@@ -255,3 +255,14 @@ class TestDashboard(unittest.TestCase):
             self.assertEqual(cli_main(["dashboard", "--runs", str(run_path),
                                        "--out", str(out)]), 0)
             self.assertIn("SHIP", out.read_text())
+
+
+class TestWebApp(unittest.TestCase):
+    def test_run_payload(self):
+        from evalforge.webapp import run_payload, SAMPLE, INPUT_PAGE
+        result = run_payload(SAMPLE)
+        self.assertEqual(result["decision"], "SHIP")
+        self.assertEqual(result["pass_rate"], 1.0)
+        self.assertIn("Evaluation Dashboard", result["dashboard_html"])
+        self.assertIn("Run evaluation", INPUT_PAGE)
+        self.assertIn("error", run_payload({"cases": []}))

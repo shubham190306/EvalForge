@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.0 — web app input page
+- `evalforge app`: browser input page (case builder + outputs) -> run ->
+  verdict + dashboard. Sample loader included.
+
 ## 2.5.1 — professional dashboard redesign
 - SaaS-grade UI: KPI cards with run-over-run deltas, status pills,
   failure taxonomy, refined trend chart and typography.

@@ -12,7 +12,7 @@ from .core import (
 )
 from .report import markdown_report, html_report
 from .prompts import PROMPTS, list_prompts, render_prompt
-from . import techniques, credibility, scale, dashboard
+from . import techniques, credibility, scale, dashboard, webapp
 from .dashboard import render_dashboard, write_dashboard, serve_dashboard
 from .scale import (
     RateLimiter, ResultCache, run_eval_parallel, RunStore, dataset_diff,
@@ -38,7 +38,7 @@ from .techniques import (
     score_distribution, throughput, PARAMETERS, list_parameters,
 )
 
-__version__ = "2.5.1"
+__version__ = "2.6.0"
 __all__ = [
     "EvalCase", "load_dataset", "dataset_stats", "dataset_fingerprint",
     "run_check", "HeuristicJudge", "LLMJudge", "pairwise_heuristic",
@@ -65,6 +65,6 @@ __all__ = [
     "run_eval_parallel", "RunStore", "dataset_diff", "flipped_cases",
     "import_traces", "traces_to_cases", "export_run_jsonl",
     "AnthropicJudge", "GeminiJudge", "OllamaJudge", "ollama_target",
-    "dashboard", "render_dashboard", "write_dashboard", "serve_dashboard",
+    "dashboard", "render_dashboard", "write_dashboard", "serve_dashboard", "webapp",
     "__version__",
 ]

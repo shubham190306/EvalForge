@@ -109,6 +109,16 @@ python -m evalforge techniques              # list technique functions
 - **Flaky-case detection** — `run_repeated(cases, target, repeats=5)`: per-case pass rate/variance, flaky list, run spread. A case passing 6/10 is flaky, not passing.
 - **Judge security** — outputs are untrusted: PII redacted before judge APIs, prompt-injection attempts detected and auto-failed, output wrapped as data-not-instructions.
 
+## Web app — input page (v2.6)
+
+```bash
+evalforge app            # http://localhost:8765
+```
+
+Build golden cases in the browser (input, category, severity, must-include /
+must-not-include), paste model outputs, hit **Run evaluation**, and get the
+ship-gate verdict + full dashboard. Includes a one-click sample. Stdlib only.
+
 ## Dashboard UI (v2.5)
 
 One self-contained HTML file — no server, no CDN, no dependencies:
@@ -162,7 +172,7 @@ changelog/contributing, RAG + Hindi/Hinglish worked examples
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v   # 95 tests, no network, no key
+python -m unittest discover -s tests -v   # 96 tests, no network, no key
 ```
 
 ## Honest limits

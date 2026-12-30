@@ -85,6 +85,9 @@ def main(argv=None) -> int:
     p.add_argument("--out", default="dashboard.html")
     p.add_argument("--serve", type=int, metavar="PORT", help="serve instead of writing")
 
+    p = sub.add_parser("app", help="web app: input page + run + dashboard")
+    p.add_argument("--port", type=int, default=8765)
+
     sub.add_parser("demo", help="run the bundled synthetic support-bot demo")
     args = parser.parse_args(argv)
 
@@ -178,6 +181,10 @@ def main(argv=None) -> int:
             return 0
         out = write_dashboard(runs, args.out)
         print(f"dashboard written to {out} ({len(runs)} runs)")
+        return 0
+    if args.cmd == "app":
+        from .webapp import serve_app
+        serve_app(port=args.port)
         return 0
     if args.cmd == "demo":
         from examples.demo import run_demo
