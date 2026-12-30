@@ -72,6 +72,23 @@ iframe{width:100%;height:1150px;border:1px solid var(--border);background:var(--
 <p class="subtitle">Add golden cases, paste your model's answers, and get a
 ship / no-ship verdict with a full dashboard.</p>
 
+<section class="panel"><h2>Start here — tell us about your AI</h2>
+<p class="hint">No evals knowledge needed. Describe your AI in one line and we
+will draft the test questions for you. You can edit everything after.</p>
+<div class="row">
+<div><label>What does your AI do?</label>
+<input id="wiz-desc" placeholder="Support bot for a shoe store"></div>
+<div><label>Type</label><select id="wiz-kind">
+<option value="support">Customer support bot</option>
+<option value="rag">Answers from documents (RAG)</option>
+<option value="summarizer">Summariser</option>
+<option value="classifier">Classifier / tagging</option>
+<option value="general">General assistant</option>
+</select></div></div>
+<button class="btn btn-primary" onclick="generateCases()">Generate my test questions</button>
+<span id="wiz-status" style="margin-left:12px;color:var(--ok);font-weight:600;font-size:13px"></span>
+</section>
+
 <section class="panel"><h2>Evaluation</h2>
 <p class="hint">Name this run and the model version being tested.</p>
 <div class="row">
@@ -79,15 +96,15 @@ ship / no-ship verdict with a full dashboard.</p>
 <div><label>Model</label><input id="model" value="my-model-v1"></div>
 </div></section>
 
-<section class="panel"><h2>Golden cases</h2>
-<p class="hint">The exam questions. <b>Must include</b> = words a correct answer
-needs (comma-separated). Mark safety cases <b>critical</b> — one failure blocks shipping.</p>
+<section class="panel"><h2>Test questions</h2>
+<p class="hint">Questions your AI should answer well. <b>Must include</b> = words a
+correct answer needs. Mark safety questions <b>critical</b> — one failure blocks shipping.</p>
 <div id="cases"></div>
 <button class="btn" onclick="addCase()">+ Add case</button>
 </section>
 
-<section class="panel"><h2>Model outputs</h2>
-<p class="hint">One output box per case, filled in as you add cases above.</p>
+<section class="panel"><h2>Your AI's answers</h2>
+<p class="hint">Paste what your AI answered for each question.</p>
 <div id="outputs"></div></section>
 
 <div class="actions">
@@ -165,6 +182,18 @@ function collect() {
   return {save: document.getElementById('save').checked,
           name: document.getElementById('name').value,
           model: document.getElementById('model').value, cases, outputs};
+}
+async function generateCases() {
+  const desc = document.getElementById('wiz-desc').value.trim();
+  const kind = document.getElementById('wiz-kind').value;
+  const data = await (await fetch(
+    `/api/generate?description=${encodeURIComponent(desc)}&kind=${kind}`)).json();
+  document.getElementById('name').value = data.name;
+  document.getElementById('cases').innerHTML = ''; counter = 0;
+  data.cases.forEach(c => addCase(c));
+  document.getElementById('wiz-status').textContent =
+    `${data.cases.length} draft questions ready — edit them, paste answers, run.`;
+  document.getElementById('cases').scrollIntoView({behavior: 'smooth'});
 }
 async function loadSample() {
   const sample = await (await fetch('/api/sample')).json();

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.0 — easy mode
+- Plain-language wizard + auto-generated draft cases per AI type
+  (support/RAG/summariser/classifier/general), labelled generated-draft.
+
 ## 2.7.0 — import, history, editorial redesign
 - Web app: JSON/CSV case import, runs saved to history store by default.
 - Dashboard + input page redesigned: warm paper, serif headlines,

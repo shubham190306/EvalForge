@@ -279,3 +279,15 @@ class TestWebAppImportSave(unittest.TestCase):
             self.assertEqual(second["history_runs"], 2)
             self.assertIn("Import JSON / CSV", INPUT_PAGE)
             self.assertIn("Save run to history", INPUT_PAGE)
+
+
+class TestEasyMode(unittest.TestCase):
+    def test_generate_cases(self):
+        from evalforge.webapp import generate_cases, INPUT_PAGE
+        result = generate_cases("Support bot for a shoe store", "support")
+        self.assertEqual(len(result["cases"]), 10)
+        self.assertTrue(any(c["severity"] == "critical" for c in result["cases"]))
+        self.assertTrue(all(c["source"] == "generated-draft" for c in result["cases"]))
+        self.assertIn("shoe", result["name"])
+        self.assertIn("Generate my test questions", INPUT_PAGE)
+        self.assertEqual(generate_cases("x", "unknown")["kind"], "general")
