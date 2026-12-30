@@ -3,8 +3,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EvalForge — New Evaluation</title>
 <style>
-:root{--bg:#f3efe7;--surface:#fffdf7;--surface2:#faf6ec;--border:#ddd3bf;
---ink:#211d18;--muted:#77705f;--accent:#7f1d2d;--brass:#a8834a;
+:root{--bg:#f7f2e7;--surface:#fffef9;--surface2:#fbf7ec;--border:#ddd3bf;
+--ink:#211d18;--muted:#77705f;--accent:#6d1220;--brass:#a8834a;
 --ok:#2e6b46;--warn:#96690f;--bad:#a4262c}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);
@@ -12,7 +12,7 @@ background:var(--bg) repeating-linear-gradient(0deg,transparent,transparent 27px
 font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1120px;margin:0 auto;padding:0 26px 56px}
 nav{display:flex;align-items:baseline;justify-content:space-between;padding:22px 0 14px;
-border-bottom:3px double var(--ink)}
+border-bottom:3px double var(--accent)}
 .brand{font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:700;letter-spacing:-.01em}
 .brand .thin{font-weight:400;font-style:italic;color:var(--muted);font-size:16px;margin-left:8px}
 .logo{display:none}
@@ -26,7 +26,7 @@ margin:10px 0 6px;letter-spacing:-.015em}
 .mono{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
 .muted{color:var(--muted)}
 
-.panel{background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--ink);
+.panel{background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--accent);
 padding:24px;margin-bottom:16px}
 .panel h2{font-family:Georgia,serif;font-size:20px;margin:0 0 4px}
 .hint{color:var(--muted);font-size:12.5px;margin:0 0 18px;font-style:italic;line-height:1.55}
@@ -48,7 +48,7 @@ padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer}
 .btn:hover{background:var(--ink);color:var(--surface)}
 .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;
 padding:13px 34px;font-size:15px;letter-spacing:.03em}
-.btn-primary:hover{background:#631624;color:#fff}
+.btn-primary:hover{background:#520d18;color:#fff}
 .btn-danger{color:var(--bad);border-color:var(--bad)}
 .btn-danger:hover{background:var(--bad);color:#fff}
 .actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px}

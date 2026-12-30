@@ -183,8 +183,8 @@ def render_dashboard(runs: list[RunResult], title: str = "EvalForge") -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{_esc(title)} — Evaluation Dashboard</title>
 <style>
-:root{{--bg:#f3efe7;--surface:#fffdf7;--surface2:#faf6ec;--border:#ddd3bf;
---ink:#211d18;--muted:#77705f;--accent:#7f1d2d;--brass:#a8834a;
+:root{{--bg:#f7f2e7;--surface:#fffef9;--surface2:#fbf7ec;--border:#ddd3bf;
+--ink:#211d18;--muted:#77705f;--accent:#6d1220;--brass:#a8834a;
 --ok:#2e6b46;--warn:#96690f;--bad:#a4262c}}
 *{{box-sizing:border-box}}
 body{{margin:0;color:var(--ink);
@@ -192,7 +192,7 @@ background:var(--bg) repeating-linear-gradient(0deg,transparent,transparent 27px
 font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}}
 .wrap{{max-width:1120px;margin:0 auto;padding:0 26px 56px}}
 nav{{display:flex;align-items:baseline;justify-content:space-between;padding:22px 0 14px;
-border-bottom:3px double var(--ink)}}
+border-bottom:3px double var(--accent)}}
 .brand{{font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:700;letter-spacing:-.01em}}
 .brand .thin{{font-weight:400;font-style:italic;color:var(--muted);font-size:16px;margin-left:8px}}
 .logo{{display:none}}
@@ -225,14 +225,14 @@ border:1px solid var(--border);background:var(--surface)}}
 .delta.down{{color:var(--bad)}}.delta.flat{{color:var(--muted)}}
 .grid{{display:grid;grid-template-columns:1.7fr 1fr;gap:16px}}
 @media(max-width:860px){{.grid{{grid-template-columns:1fr}}}}
-.panel{{background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--ink);
+.panel{{background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--accent);
 padding:22px 24px;margin-bottom:16px}}
 .panel h2{{font-family:Georgia,serif;font-size:19px;margin:0 0 4px}}
 .panel .hint{{color:var(--muted);font-size:12.5px;margin:0 0 16px;font-style:italic}}
 .chart{{width:100%;height:auto}}
 .grid line,.grid{{stroke:var(--border);stroke-width:1}}
 .axis{{fill:var(--muted);font-size:11px;font-family:ui-monospace,monospace}}
-.area{{fill:rgba(127,29,45,.09)}}
+.area{{fill:rgba(109,18,32,.10)}}
 .trendline{{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}}
 .dot{{fill:var(--surface);stroke:var(--accent);stroke-width:2.5}}
 .dotlabel{{fill:var(--ink);font-size:12px;font-weight:700;text-anchor:middle}}
@@ -269,7 +269,7 @@ padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer;letter-spacing:.0
 .btn-pass.picked{{background:var(--ok);border-color:var(--ok);color:#fff}}
 .btn-fail.picked{{background:var(--bad);border-color:var(--bad);color:#fff}}
 .btn-primary{{background:var(--accent);border-color:var(--accent);color:#fff}}
-.btn-primary:hover{{background:#631624;color:#fff}}
+.btn-primary:hover{{background:#520d18;color:#fff}}
 footer{{color:var(--muted);font-size:12px;text-align:center;padding-top:20px;font-style:italic}}
 </style></head><body><div class="wrap">
 <nav><div class="brand">{_esc(title)}
