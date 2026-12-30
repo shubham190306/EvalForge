@@ -281,7 +281,8 @@ class LLMJudge:
 
     def _http(self, url: str, headers: dict, payload: dict) -> dict:
         req = urllib.request.Request(url, data=json.dumps(payload).encode(),
-                                     headers={**headers, "Content-Type": "application/json"})
+                                     headers={**headers, "Content-Type": "application/json",
+                                 "User-Agent": "evalforge/3.1 (+https://github.com/shubham190306/EvalForge)"})
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
                 return json.loads(resp.read())
