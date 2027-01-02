@@ -11,10 +11,17 @@ def _pct(x: Optional[float]) -> str:
     return "—" if x is None else f"{x:.1%}"
 
 
+def _md(text) -> str:
+    """Escape user-controlled text for Markdown tables/lists so pipes
+    and newlines in names/categories cannot inject table rows (E-m6)."""
+    return (str(text).replace("\\", "\\\\").replace("|", "\\|")
+            .replace("`", "'").replace("\r", " ").replace("\n", " "))
+
+
 def markdown_report(run: RunResult, gate: Optional[GateResult] = None,
                     comparison: Optional[dict] = None) -> str:
-    lines = [f"# Eval report — {run.name}", "",
-             f"- Model: `{run.model or 'unspecified'}` · Dataset: `{run.dataset_fingerprint}`",
+    lines = [f"# Eval report — {_md(run.name)}", "",
+             f"- Model: `{_md(run.model or 'unspecified')}` · Dataset: `{run.dataset_fingerprint}`",
              f"- **Pass rate: {_pct(run.pass_rate)}** ({run.passed_count}/{run.total})"
              f" · Avg judge score: {run.avg_judge_score if run.avg_judge_score is not None else '—'}"
              f" · Critical failures: {run.critical_failures}",
@@ -23,16 +30,16 @@ def markdown_report(run: RunResult, gate: Optional[GateResult] = None,
              f" · Avg latency: {run.avg_latency_ms:.0f} ms", ""]
     if gate:
         lines += [f"## Ship gate: {gate.decision}", ""]
-        lines += [f"- {r}" for r in gate.reasons] + [""]
+        lines += [f"- {_md(r)}" for r in gate.reasons] + [""]
     if comparison:
         lines += ["## Comparison", "",
-                  f"- vs `{comparison['baseline']}`: pass-rate delta {comparison['pass_rate_delta']:+.1%}, "
+                  f"- vs `{_md(comparison['baseline'])}`: pass-rate delta {comparison['pass_rate_delta']:+.1%}, "
                   f"cost delta ${comparison['cost_delta']:+.4f}",
-                  f"- Regressions: {comparison['regressions'] or 'none'}",
-                  f"- Improvements: {comparison['improvements'] or 'none'}",
-                  f"- Verdict: {comparison['verdict']}", ""]
+                  f"- Regressions: {_md(comparison['regressions'] or 'none')}",
+                  f"- Improvements: {_md(comparison['improvements'] or 'none')}",
+                  f"- Verdict: {_md(comparison['verdict'])}", ""]
     lines += ["## By category", "", "| Category | Passed | Pass rate |", "|---|---|---|"]
-    lines += [f"| {k} | {v['passed']}/{v['total']} | {_pct(v['pass_rate'])} |"
+    lines += [f"| {_md(k)} | {v['passed']}/{v['total']} | {_pct(v['pass_rate'])} |"
               for k, v in run.by_category.items()]
     if run.parameters:
         p = run.parameters
@@ -49,14 +56,14 @@ def markdown_report(run: RunResult, gate: Optional[GateResult] = None,
                   f" · Avg tokens (est): {p.get('avg_tokens')}"
                   f" · Error rate: {_pct(p.get('error_rate'))}", ""]
     lines += ["", "## Failure taxonomy", ""]
-    lines += ([f"- `{k}`: {v}" for k, v in run.failure_taxonomy.items()]
+    lines += ([f"- `{_md(k)}`: {v}" for k, v in run.failure_taxonomy.items()]
               or ["- no failures"])
     failed = [c for c in run.cases if not c.passed]
     if failed:
         lines += ["", "## Failed cases", ""]
         for c in failed:
-            judge = f" · judge {c.judge['score']:.2f} ({c.judge['rationale']})" if c.judge else ""
-            lines.append(f"- **{c.case_id}** [{c.category}/{c.severity}] "
+            judge = f" · judge {c.judge['score']:.2f} ({_md(c.judge['rationale'])})" if c.judge else ""
+            lines.append(f"- **{_md(c.case_id)}** [{_md(c.category)}/{_md(c.severity)}] "
                          f"{', '.join(c.failure_types)}{judge}")
     return "\n".join(lines) + "\n"
 

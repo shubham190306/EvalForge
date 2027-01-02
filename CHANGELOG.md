@@ -1,5 +1,44 @@
 # Changelog
 
+## 3.3.0 — deep-audit fixes (2 Jan 2027)
+Fixes all 3 critical / 10 major / 8 minor findings from the 2 Jan 2027
+deep audit; 102 → 151 tests, demo pass rates unchanged (cheap 41.7%
+NO-SHIP, premium 91.7% SHIP; premium cost/pass $0.0014 → $0.0019 now
+that input tokens are counted). Behaviour changes to note on upgrade:
+- Safety veto: forbidden content / prompt injection in an output now
+  scores 0 and fails (was a 20% weighted term that could still pass).
+  Cases with no rubric and no expected answer can no longer pass.
+- Parallel runner recomputes every aggregate after target-error
+  flips; the gate derives numbers from per-case results, so stale
+  aggregates cannot flip a verdict. `GateConfig.min_cases` evidence
+  floor added (default 1; `--min-cases` on the CLI).
+- Dashboard/web-app XSS closed: case ids travel via data attributes,
+  imported text renders via textContent, dashboard iframe sandboxed,
+  API key field cleared after connected runs. Web server: Host/Origin/
+  content-type checks, body/case caps, provider base-URL validation
+  (https except localhost, metadata endpoints refused), threaded.
+- LLM judge replies strictly validated (score 85 / NaN / true /
+  out-of-range confidence fail closed); all judge-prompt fields
+  sanitised and wrapped as data, context included in pointwise prompt.
+- Result cache keys include target identity (`cache_namespace=` for
+  stable CI reuse); atomic, corruption-tolerant cache file.
+- Calibration: string "false" labels no longer flip, empty set is a
+  clean error, ECE rejects out-of-range confidences.
+- Malformed case/check/judge/target data fails that case, not the
+  run; duplicate case ids rejected in runner/parallel/web/compare.
+- Token accounting counts input + output; dashboard KPI cards read
+  real keys; negative provider usage cannot produce negative cost.
+- Dataset fingerprint is order-insensitive (values changed vs
+  ≤3.2.0 — re-save baselines); cross-dataset comparisons and
+  regression alerts no longer produce verdicts/alerts.
+- CLI exit codes: compare/history/stats --strict gate properly;
+  input errors exit 2, distinct from NO-SHIP/regression exit 1.
+- Minors: word-aware contains, faithfulness/recall/McNemar/bootstrap
+  edges, SQLite WAL + limit validation, regex ReDoS guard + metric
+  caps, explain/markdown escaping, PII pattern ordering, source
+  validation, pairwise judge errors flagged, embedding provider no
+  longer spends a judge key implicitly.
+
 ## 3.2.0 — live LLM judge
 - Calibrate CLI: anthropic/gemini/ollama judges + --model override.
 - Provider fixes from live runs: Gemini default 2.5-flash, HTTP error

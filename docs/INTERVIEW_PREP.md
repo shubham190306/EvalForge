@@ -1,7 +1,7 @@
 # EvalForge — Interview Prep
 
 ## 30-second pitch
-"EvalForge is an AI evaluation harness I built because AI features fail when nobody evaluates them. You define a golden dataset with categories, severity and provenance, run code checks plus an LLM judge, and a ship gate decides go/no-go on thresholds agreed up front — pass rate, zero critical failures, per-category floors, regression vs baseline. It also compares models on cost per pass, samples production traffic for online evals, and queues borderline cases for human review. Zero dependencies, 30 tests, demo on synthetic data: cheap model 41.7% NO-SHIP, premium 91.7% SHIP."
+"EvalForge is an AI evaluation harness I built because AI features fail when nobody evaluates them. You define a golden dataset with categories, severity and provenance, run code checks plus an LLM judge, and a ship gate decides go/no-go on thresholds agreed up front — pass rate, zero critical failures, per-category floors, regression vs baseline. It also compares models on cost per pass, samples production traffic for online evals, and queues borderline cases for human review. Zero dependencies, 151 tests, demo on synthetic data: cheap model 41.7% NO-SHIP, premium 91.7% SHIP."
 
 ## Core concepts, simply
 - **Golden set** = exam paper with an answer key. Cases you *know* the right behaviour for, run on every change.

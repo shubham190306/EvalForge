@@ -39,8 +39,11 @@ def token_f1(output: str, reference: str) -> float:
 
 
 def rouge_l(output: str, reference: str) -> float:
-    """ROUGE-L: longest-common-subsequence F1, order-aware."""
-    a, b = tokens(output), tokens(reference)
+    """ROUGE-L: longest-common-subsequence F1, order-aware.
+    Inputs are capped at 2000 tokens each so the O(n*m) DP cannot hang
+    a run on unbounded outputs (audit E-m5); scores on longer texts
+    describe the capped prefix."""
+    a, b = tokens(output)[:2000], tokens(reference)[:2000]
     if not a or not b:
         return 1.0 if a == b else 0.0
     dp = [0] * (len(b) + 1)
@@ -93,8 +96,9 @@ def semantic_similarity(a: str, b: str) -> float:
 
 
 def edit_similarity(a: str, b: str) -> float:
-    """Normalised Levenshtein similarity for short strings / labels."""
-    a, b = (a or "").lower(), (b or "").lower()
+    """Normalised Levenshtein similarity for short strings / labels.
+    Capped at 5000 chars each (O(n*m) DP, audit E-m5)."""
+    a, b = (a or "").lower()[:5000], (b or "").lower()[:5000]
     if a == b:
         return 1.0
     if not a or not b:
@@ -119,7 +123,7 @@ def faithfulness(output: str, context: str) -> float:
         return {t.rstrip("s") for t in content_tokens(text)} - filler
     out = norm(output)
     if not out:
-        return 1.0
+        return 0.0  # an empty answer is not 'perfectly faithful' (E-m2)
     return round(len(out & norm(context)) / len(out), 4)
 
 
@@ -131,8 +135,11 @@ def context_precision_recall(retrieved_ids: list, relevant_ids: Iterable,
                              k: Optional[int] = None) -> dict:
     """Retriever precision@k / recall@k against known-relevant chunk ids."""
     relevant = set(relevant_ids)
-    top = retrieved_ids[:k] if k else retrieved_ids
-    hits = sum(1 for r in top if r in relevant)
+    top = list(retrieved_ids[:k] if k else retrieved_ids)
+    # Duplicate retrieved ids count once for hits/recall (recall was
+    # able to exceed 1.0, E-m2); precision still penalises the wasted
+    # slots because its denominator includes the duplicates.
+    hits = len({r for r in top if r in relevant})
     return {"precision_at_k": round(hits / len(top), 4) if top else 0.0,
             "recall_at_k": round(hits / len(relevant), 4) if relevant else 0.0,
             "hits": hits, "k": len(top)}
@@ -167,6 +174,8 @@ def wilson_ci(passed: int, total: int, z: float = 1.96) -> dict:
     small golden sets (22/24 is not the same evidence as 220/240)."""
     if total == 0:
         return {"rate": 0.0, "low": 0.0, "high": 0.0, "n": 0}
+    if not 0 <= passed <= total:
+        raise ValueError("passed must be between 0 and total")
     p = passed / total
     denom = 1 + z * z / total
     centre = (p + z * z / (2 * total)) / denom
@@ -177,6 +186,10 @@ def wilson_ci(passed: int, total: int, z: float = 1.96) -> dict:
 
 def bootstrap_ci(values: list[float], iterations: int = 2000, seed: int = 42) -> dict:
     """Bootstrap 95% CI for a mean (judge scores, latency, cost...)."""
+    if iterations < 1:
+        raise ValueError("iterations must be >= 1")
+    if any(not math.isfinite(v) for v in values):
+        raise ValueError("bootstrap values must be finite numbers")
     if not values:
         return {"mean": 0.0, "low": 0.0, "high": 0.0, "n": 0}
     rng = random.Random(seed)
@@ -190,6 +203,9 @@ def bootstrap_ci(values: list[float], iterations: int = 2000, seed: int = 42) ->
 def mcnemar(baseline_pass: list[bool], candidate_pass: list[bool]) -> dict:
     """McNemar test (exact binomial) for paired pass/fail on the same cases:
     is the A/B difference real, or noise from a small golden set?"""
+    if len(baseline_pass) != len(candidate_pass):
+        raise ValueError("McNemar needs paired lists of equal length; "
+                         "mismatched lengths used to truncate silently")
     pairs = list(zip(baseline_pass, candidate_pass))
     b = sum(1 for x, y in pairs if x and not y)   # baseline only
     c = sum(1 for x, y in pairs if y and not x)   # candidate only
@@ -205,7 +221,15 @@ def mcnemar(baseline_pass: list[bool], candidate_pass: list[bool]) -> dict:
 def calibration_ece(confidences: list[float], correct: list[bool], bins: int = 10) -> dict:
     """Expected calibration error: when the model/judge says 80% sure,
     is it right 80% of the time?"""
-    if not confidences or len(confidences) != len(correct):
+    if bins < 1:
+        raise ValueError("bins must be >= 1")
+    if len(confidences) != len(correct):
+        raise ValueError("confidences and correct must have equal length")
+    if any(not math.isfinite(c) or not 0.0 <= c <= 1.0 for c in confidences):
+        # Out-of-range confidences used to fall outside every bin and
+        # report ECE 0.0 — perfect calibration claimed on fiction (E-M6).
+        raise ValueError("confidences must be finite numbers in [0, 1]")
+    if not confidences:
         return {"ece": None, "n": 0}
     total, ece = len(confidences), 0.0
     for i in range(bins):
@@ -269,12 +293,37 @@ def robustness(target: Callable[[str], str], text: str) -> dict:
 
 
 # ---------------------------------------------------------- dataset quality
+def _counter_f1(a: Counter, b: Counter) -> float:
+    if not a or not b:
+        return 1.0 if a == b else 0.0
+    overlap = sum((a & b).values())
+    if not overlap:
+        return 0.0
+    precision = overlap / sum(a.values())
+    recall = overlap / sum(b.values())
+    return round(2 * precision * recall / (precision + recall), 4)
+
+
+def _could_reach(a: Counter, b: Counter, threshold: float) -> bool:
+    """Length prune: even perfect overlap of the shorter text caps F1.
+    Keeps the O(n^2) dataset-quality scans cheap on large sets (E-m5);
+    they remain pairwise tools for offline dataset audits, not hot paths."""
+    la, lb = sum(a.values()), sum(b.values())
+    if not la or not lb:
+        return a == b
+    max_f1 = 2 * min(la, lb) / (la + lb)
+    return max_f1 >= threshold
+
+
 def near_duplicates(inputs: list[str], threshold: float = 0.9) -> list[dict]:
     """Pairs of near-identical cases inflating the golden set."""
+    counters = [Counter(tokens(text)) for text in inputs]
     pairs = []
     for i in range(len(inputs)):
         for j in range(i + 1, len(inputs)):
-            sim = token_f1(inputs[i], inputs[j])
+            if not _could_reach(counters[i], counters[j], threshold):
+                continue
+            sim = _counter_f1(counters[i], counters[j])
             if sim >= threshold:
                 pairs.append({"a": i, "b": j, "similarity": sim})
     return pairs
@@ -284,10 +333,13 @@ def leakage_check(train_inputs: list[str], eval_inputs: list[str],
                   threshold: float = 0.9) -> dict:
     """Eval cases that (near-)duplicate training/few-shot examples leak:
     the model memorised them, so pass rates lie."""
+    train_counters = [Counter(tokens(text)) for text in train_inputs]
     leaked = []
     for j, ev in enumerate(eval_inputs):
-        for tr in train_inputs:
-            if token_f1(ev, tr) >= threshold:
+        ev_counter = Counter(tokens(ev))
+        for tr_counter in train_counters:
+            if _could_reach(ev_counter, tr_counter, threshold) and \
+                    _counter_f1(ev_counter, tr_counter) >= threshold:
                 leaked.append(j)
                 break
     return {"leaked_eval_indices": leaked,

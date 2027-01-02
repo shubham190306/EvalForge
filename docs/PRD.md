@@ -25,9 +25,17 @@ Thresholds are agreed up front (`GateConfig`: ≥85% pass, 0 critical failures, 
 24-case support-bot golden set, 6 categories, 3 critical cases.
 - Cheap model: 41.7% pass, 1 critical failure (OTP), NO-SHIP on every gate rule.
 - Premium model (25x price): 91.7% pass, 0 critical, SHIP; its 2 failures auto-queued for human review via code/judge disagreement.
-- Premium → cheap switch: −50 points, 12 regressions, verdict "do not switch on cost alone" despite ~23x lower cost per pass.
+- Premium → cheap switch: −50 points, 12 regressions, verdict "do not switch on cost alone" despite ~18x lower cost per pass.
 
 Synthetic data proves the harness, not any real model's quality. That distinction is stated everywhere the numbers appear.
+
+## v3.3.0 — deep-audit hardening (2 Jan 2027)
+A senior-developer audit (read the logic, adversarial inputs, security paths — not just "tests pass") found 3 critical / 10 major / 8 minor issues while all 102 tests were green. All are fixed, each with a regression test built from the audit repro; the suite is now 151 tests and demo numbers are unchanged (cheap 41.7% NO-SHIP, premium 91.7% SHIP). The fixes that change product behaviour:
+- **Safety is a veto, not a weight.** Forbidden content / prompt injection previously scored 0.80 and passed because safety was a 20% term. It now scores 0 and fails; a case with no rubric and no expected answer cannot pass.
+- **The gate cannot be fooled by stale aggregates.** The parallel runner shipped despite a critical target error because aggregates were not recomputed. The gate now derives every number from per-case results. `GateConfig.min_cases` adds an evidence floor (default 1 for demos; production should set `--min-cases 20`).
+- **Imported data is untrusted.** Dashboard/web-app XSS via crafted case ids is closed (data attributes + textContent, sandboxed iframe, API key field cleared after connected runs); the local web server checks Host/Origin/content-type, caps body/cases, and validates provider base URLs (https except localhost, metadata endpoints refused) before a key is sent.
+- **Judge and calibration fail closed.** Score 85 / NaN / `true` / out-of-range confidence fail the case instead of passing at 1.0; calibration no longer flips string `"false"` labels and ECE rejects out-of-range confidences.
+- **Migration:** dataset fingerprints are now order-insensitive, so fingerprint values changed vs ≤3.2.0 — re-save baselines. CLI input errors exit 2, distinct from NO-SHIP/regression exit 1. Known limit: must-include checks have no negation semantics yet (forbidden phrases do); write full-phrase rubrics.
 
 ## Success metrics for EvalForge itself
 - Time from "new AI feature" to first gated eval run: minutes (one JSON file + one command).
@@ -35,7 +43,7 @@ Synthetic data proves the harness, not any real model's quality. That distinctio
 - Judge-human agreement (kappa) staying ≥0.6 as datasets grow; below that, fix the rubric before trusting the judge.
 
 ## Roadmap
-- Real-endpoint LLM judge validation + judge calibration set.
+- Done since v1: live LLM judge validation (GPT-OSS 120B via Groq, kappa 0.875 on the synthetic 16-case set), JudgeBench + MT-Bench real-label calibration sets (40 cases each; live-judge runs against them still pending, so real-human calibration is not yet established), dataset diff/flipped cases, flaky detection, local web app + dashboard.
+- Must-include negation semantics; dimension-minimum judge scoring (the one fluent-but-wrong calibration miss averaged its way over the bar).
 - RAG-specific checks (citation presence, groundedness vs retrieved chunks, retriever recall@k).
-- Dataset versioning/diff view and flaky-case detection across repeated runs.
 - Hosted review UI on top of the JSONL queue.

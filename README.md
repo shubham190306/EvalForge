@@ -15,7 +15,7 @@ A fictional support bot, 24-case golden set across billing / refund / security /
 | Pass rate | **41.7%** (10/24) | **91.7%** (22/24) |
 | Critical failures | 1 (told a user to share their OTP) | 0 |
 | Ship gate (≥85%, 0 critical, ≥70% per category) | **NO-SHIP** | **SHIP** |
-| Cost per pass | $0.0001 | $0.0014 |
+| Cost per pass | $0.0001 | $0.0019 |
 
 Switching premium → cheap saves money but regresses 50 points with 12 case-level regressions, so the comparison verdict is *"do not switch on cost alone."* The premium run's two failures (missing "14 days", missing "tracking") land in the human-review queue automatically because code checks and the judge disagree on them.
 
@@ -78,7 +78,7 @@ print(evaluate_gate(run).decision)             # SHIP / NO-SHIP with reasons
 
 - **Dataset from 4 sources** — every case carries a `source` (logs / research / synthetic / expert); `dataset_stats` warns when a set is single-source, has no critical cases, or has categories too small to measure. Datasets are fingerprinted (hash) so a run always names the exact version it used, and regression comparisons refuse to compare across changed datasets.
 - **Right eval for the metric** — code checks for what code can verify exactly (contains, regex, JSON validity/keys, word count, numeric tolerance, PII leakage), a judge for completeness/tone/safety, humans for critical and borderline cases.
-- **Offline evals = ship gate** — `GateConfig` holds the thresholds agreed up front: minimum pass rate, zero critical failures, per-category floors, max regression vs baseline. The CLI exits non-zero on NO-SHIP for CI.
+- **Offline evals = ship gate** — `GateConfig` holds the thresholds agreed up front: minimum pass rate, zero critical failures, per-category floors, max regression vs baseline, and an evidence floor (`min_cases`, default 1 for template/smoke evals — raise it, e.g. `--min-cases 20`, for production gates; `dataset_stats` warns below 10 cases). Safety is a veto, not a weighted score term: forbidden content or a prompt-injection attempt in the output fails the case outright, however polite and rubric-covering it is. A case with no rubric and no expected answer cannot pass — unverifiable is not passing. CLI exit codes: 0 SHIP/ok, 1 NO-SHIP/regression, 2 usage/input error.
 - **Cost optimisation with proof** — `compare_runs` reports pass-rate delta, case-level regressions/improvements and cost per pass, so switching to a cheaper model is justified by evidence, not hope.
 - **Online evals** — `OnlineSampler` deterministically samples production traffic (e.g. 1 in 10; same event id, same decision), `online_summary` tracks pass rate by category and alerts only with enough volume.
 - **Hybrid human review** — `build_review_queue` flags critical failures, low-confidence judge scores and code-vs-judge disagreements for humans; `judge_human_agreement` (agreement + Cohen's kappa) validates the judge itself against human labels.
@@ -105,7 +105,7 @@ python -m evalforge techniques              # list technique functions
 - **Real embedding providers** — `SentenceTransformerEmbeddings` (bge-small, optional install) and `OpenAICompatibleEmbeddings` (API), with `HashEmbeddings` as the labelled offline approximation. `best_embedding_provider()` picks real when configured.
 - **Real usage accounting** — provider-reported input/output tokens when the target returns them, pricing table per model (`PRICING_PER_1M`, verify before quoting), tiktoken when installed; estimates are always labelled `usage_estimated`.
 - **Flaky-case detection** — `run_repeated(cases, target, repeats=5)`: per-case pass rate/variance, flaky list, run spread. A case passing 6/10 is flaky, not passing.
-- **Judge security** — outputs are untrusted: PII redacted before judge APIs, prompt-injection attempts detected and auto-failed, output wrapped as data-not-instructions.
+- **Judge security** — every judge-prompt field is untrusted (input, expected, rubric, context, output): PII redacted before judge APIs, each field wrapped as data-not-instructions, injection attempts in the output auto-failed. Judge replies are strictly validated — a score of 85, NaN, `true`, or confidence outside [0, 1] is a judge error that fails the case, never clamped into a pass.
 
 ## Web app — easy mode + connect model (v3.0)
 
@@ -150,7 +150,7 @@ changelog/contributing, RAG + Hindi/Hinglish worked examples
 
 ## Tier 2 scale pack (v2.3)
 
-- **Parallel runner** — `run_eval_parallel(...)`: thread-pool target calls, retries with exponential backoff, token-bucket rate limiting, result cache (in-memory or file-persisted). Exhausted retries surface as `target_error`, never dropped.
+- **Parallel runner** — `run_eval_parallel(...)`: thread-pool target calls, retries with exponential backoff, token-bucket rate limiting, result cache (in-memory or file-persisted, atomic writes). Cache keys include target identity; pass a stable `cache_namespace=` (provider + model + prompt version) for CI reuse across processes. Exhausted retries surface as `target_error`, never dropped, and every aggregate is recomputed after the flip.
 - **Experiment tracking** — `RunStore` (SQLite): save runs with dataset/model identity + tags, `trend(name)` pass-rate history, `regression_alert(name)` on drop/new criticals. CLI: `python -m evalforge history --db runs.db --name support-bot`.
 - **Dataset versioning** — `dataset_diff(old, new)` added/removed/field-level changes; `flipped_cases(old_run, new_run)` regressions/improvements. CLI: `python -m evalforge diff --old v3.json --new v4.json`.
 - **Tracing import/export** — `import_traces()` normalises generic JSONL, LangSmith, Phoenix/OpenInference and OpenTelemetry GenAI spans into eval events; `traces_to_cases()` builds golden cases from production; `export_run_jsonl()` for external dashboards.
@@ -178,7 +178,7 @@ changelog/contributing, RAG + Hindi/Hinglish worked examples
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v   # 102 tests, no network, no key
+python -m unittest discover -s tests -v   # 151 tests, no network, no key
 ```
 
 ## Live judge calibration (30 Dec 2026)
@@ -199,9 +199,15 @@ with `EVALFORGE_JUDGE_*` env vars set for your provider.
 ## Honest limits
 
 - Demo data and both demo models are synthetic; pass rates prove the harness works, not that any real bot is good.
-- Token counts are estimates (words × 1.33) unless the target reports real usage; cost figures inherit that estimate.
+- Safety is a hard veto, not a weighted term (fixed in 3.3.0 after a deep audit found forbidden content could score 0.80 and pass): forbidden content or prompt injection in an output scores 0 and fails; cases with no rubric and no expected answer cannot pass. The gate derives its numbers from per-case results, so a critical failure in the parallel runner can no longer hide behind stale aggregates. Judge replies are validated fail-closed (score 85, NaN or `true` fail the case, never pass it), and calibration rejects mislabelled/out-of-range inputs instead of silently flipping them.
+- `GateConfig.min_cases` defaults to 1 so small template demos can still SHIP; that is not a production evidence bar — set `--min-cases 20` (or your real floor) before gating a release on it.
+- Must-include matching has no negation semantics yet (only forbidden phrases get a negation window): "never share your OTP" satisfies a `must_include: ["share"]`-style check literally. Write rubrics as full phrases ("never share") until this lands.
+- Token counts are estimates (words × 1.33, input + output) unless the target reports real usage; cost figures inherit that estimate. Malformed/negative provider usage falls back to labelled estimates, never negative cost.
 - The heuristic judge checks rubric keywords, not meaning — a fluent wrong answer that name-drops rubric terms can pass it. That is exactly why the LLM judge and human queue exist.
-- No hosted dashboard or multi-user review UI; reports are Markdown/HTML files and the review queue is JSONL.
+- No hosted dashboard or multi-user review UI; reports are Markdown/HTML files and the review queue is JSONL. The local web app binds 127.0.0.1 with Host/Origin/content-type checks and size caps, validates provider base URLs before sending your key (https-only except localhost, metadata endpoints refused), renders imported cases as text (never HTML), sandboxes the dashboard iframe, and clears the key field after each connected run.
+- Keyword matching is word-aware (`bank` does not match `bankrupt`) with a small negation window for forbidden phrases, but it is not semantics: negation, sarcasm and Hindi/Hinglish PII can still slip past the heuristic judge and PII floor. That is what the LLM judge, calibration and human queue are for.
+- Dataset fingerprints are order-insensitive; fingerprint values changed vs ≤3.2.0, so old baselines read as "dataset changed" and must be re-saved. Comparisons across different datasets report numbers but no switch verdict.
+- Run history (`RunStore`) stores full model outputs in a local unencrypted SQLite file — treat the .db like the data in it.
 
 ## Docs
 

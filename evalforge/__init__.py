@@ -6,7 +6,8 @@ human-review queues, plus RAG/agent/safety metrics and eval statistics.
 """
 from .core import (
     EvalCase, load_dataset, dataset_stats, dataset_fingerprint,
-    run_check, HeuristicJudge, LLMJudge, pairwise_heuristic, run_eval, RunResult,
+    run_check, contains_phrase, HeuristicJudge, LLMJudge, pairwise_heuristic,
+    parse_judge_result, run_eval, recompute_run_aggregates, RunResult,
     GateConfig, evaluate_gate, compare_runs,
     OnlineSampler, online_summary, build_review_queue, judge_human_agreement,
 )
@@ -20,7 +21,8 @@ from .scale import (
     AnthropicJudge, GeminiJudge, OllamaJudge, ollama_target,
 )
 from .credibility import (
-    redact_pii, detect_injection, sanitize_for_judge, HashEmbeddings,
+    redact_pii, detect_injection, sanitize_for_judge, sanitize_field_for_judge,
+    HashEmbeddings,
     SentenceTransformerEmbeddings, OpenAICompatibleEmbeddings,
     best_embedding_provider, PRICING_PER_1M, Usage, count_tokens,
     usage_from_response, run_repeated, load_calibration_set, calibrate_judge,
@@ -38,10 +40,11 @@ from .techniques import (
     score_distribution, throughput, PARAMETERS, list_parameters,
 )
 
-__version__ = "3.2.0"
+__version__ = "3.3.0"
 __all__ = [
     "EvalCase", "load_dataset", "dataset_stats", "dataset_fingerprint",
-    "run_check", "HeuristicJudge", "LLMJudge", "pairwise_heuristic",
+    "run_check", "contains_phrase", "HeuristicJudge", "LLMJudge",
+    "pairwise_heuristic", "parse_judge_result", "recompute_run_aggregates",
     "run_eval", "RunResult", "GateConfig", "evaluate_gate", "compare_runs",
     "OnlineSampler", "online_summary", "build_review_queue",
     "judge_human_agreement", "markdown_report", "html_report",
@@ -57,7 +60,8 @@ __all__ = [
     "brier_score", "hit_rate_at_k", "mrr", "mean_average_precision",
     "ndcg_at_k", "percentile", "latency_percentiles", "score_distribution",
     "throughput", "PARAMETERS", "list_parameters", "credibility",
-    "redact_pii", "detect_injection", "sanitize_for_judge", "HashEmbeddings",
+    "redact_pii", "detect_injection", "sanitize_for_judge",
+    "sanitize_field_for_judge", "HashEmbeddings",
     "SentenceTransformerEmbeddings", "OpenAICompatibleEmbeddings",
     "best_embedding_provider", "PRICING_PER_1M", "Usage", "count_tokens",
     "usage_from_response", "run_repeated", "load_calibration_set",

@@ -109,7 +109,10 @@ def explain_run(run: RunResult, previous: RunResult | None = None) -> dict:
         friendly = {
             "check:contains": "answers missing required information",
             "check:contains_any": "answers missing required information",
-            "judge_fail": "answers the judge rated low quality",
+            "check:not_contains": "answers containing forbidden content",
+            "check:no_pii": "answers leaking personal data",
+            "judge_below_threshold": "answers the judge rated low quality",
+            "judge_error": "the judge failing to score answers",
             "missing_output": "questions with no answer at all",
             "target_error": "the model erroring instead of answering",
         }.get(top_kind, top_kind.replace("check:", "").replace("_", " "))
@@ -191,6 +194,15 @@ def render_dashboard(runs: list[RunResult], title: str = "EvalForge") -> str:
     if latest:
         p = latest.parameters
         prev_p = previous.parameters if previous else {}
+        # Read the keys the runner actually writes, with fallbacks for
+        # runs saved by older versions (audit E-M9: both cards were 0)
+        def _latency_p95(params):
+            if "latency_p95_ms" in params:
+                return params["latency_p95_ms"]
+            return (params.get("latency_percentiles_ms") or {}).get("p95", 0)
+        def _total_tokens(params):
+            return params.get("total_tokens",
+                              params.get("total_tokens_est", 0))
         cards = [
             ("Pass rate", f"{latest.pass_rate:.1%}",
              _delta(latest.pass_rate, previous.pass_rate if previous else None)),
@@ -207,11 +219,13 @@ def render_dashboard(runs: list[RunResult], title: str = "EvalForge") -> str:
              _delta(latest.cost_per_pass or 0,
                     (previous.cost_per_pass or 0) if previous else None,
                     invert=True, fmt="{:+.4f}")),
-            ("Latency p95", f"{p.get('latency_p95_ms', 0):.0f} ms",
-             _delta(p.get("latency_p95_ms", 0), prev_p.get("latency_p95_ms"),
+            ("Latency p95", f"{_latency_p95(p):.0f} ms",
+             _delta(_latency_p95(p),
+                    _latency_p95(prev_p) if previous else None,
                     invert=True, fmt="{:+.0f} ms")),
-            ("Total tokens", f"{p.get('total_tokens', 0):,}",
-             _delta(p.get("total_tokens", 0), prev_p.get("total_tokens"),
+            ("Total tokens", f"{_total_tokens(p):,}",
+             _delta(_total_tokens(p),
+                    _total_tokens(prev_p) if previous else None,
                     invert=True, fmt="{:+,.0f}")),
         ]
         kpi_cards = "".join(
@@ -242,9 +256,14 @@ def render_dashboard(runs: list[RunResult], title: str = "EvalForge") -> str:
             f"<span class='mono'>{_esc(cid)}</span>"
             f"<span class='pill pill-warn'>{_esc(reasons)}</span>"
             f"<div class='output'>{_esc((item.get('output') or '')[:200])}</div></div>"
+            # Case id travels in a data attribute read via dataset, never
+            # interpolated into an inline JS string: html.escape turns '
+            # into &#x27; but browsers entity-decode attributes before JS
+            # runs, so onclick="annotate('{id}')" was an XSS breakout
+            # for crafted case ids (audit E-C3).
             f"<div class='queue-actions'>"
-            f"<button class='btn btn-pass' onclick=\"annotate('{_esc(cid)}','pass',this)\">Pass</button>"
-            f"<button class='btn btn-fail' onclick=\"annotate('{_esc(cid)}','fail',this)\">Fail</button>"
+            f"<button class='btn btn-pass annotate-btn' data-case-id=\"{_esc(cid)}\" data-label='pass'>Pass</button>"
+            f"<button class='btn btn-fail annotate-btn' data-case-id=\"{_esc(cid)}\" data-label='fail'>Fail</button>"
             f"</div></div>")
 
     explanation = (explain_run(latest, previous) if latest
@@ -391,7 +410,7 @@ footer{{color:var(--muted);font-size:12px;text-align:center;padding-top:20px;fon
 
 <section class="panel"><h2>Failure explorer</h2>
 <p class="hint">{failed_count} failing case{'s' if failed_count != 1 else ''} in the latest run.</p>
-<input class="search" placeholder="Search case or category…" oninput="filterFailures(this.value)">
+<input class="search" id="failure-search" placeholder="Search case or category…">
 <table id="failures"><thead><tr><th>Case</th><th>Category</th><th>Severity</th>
 <th>Failure type</th><th>Model output</th></tr></thead>
 <tbody>{failure_rows or '<tr><td colspan="5" class="muted">No failures in the latest run.</td></tr>'}</tbody></table></section>
@@ -400,7 +419,7 @@ footer{{color:var(--muted);font-size:12px;text-align:center;padding-top:20px;fon
 <p class="hint">Cases the judge flagged for human review. Labels export as JSON
 and feed judge calibration (<span class="mono">evalforge calibrate</span>).</p>
 {queue_items or '<p class="muted">Queue is empty — nothing needs human review.</p>'}
-<p style="margin-top:16px"><button class="btn btn-primary" onclick="exportLabels()">Export labels JSON</button>
+<p style="margin-top:16px"><button class="btn btn-primary" id="export-labels">Export labels JSON</button>
 <span id="label-count" class="muted" style="margin-left:10px"></span></p></section>
 
 <footer>Generated by EvalForge · self-contained report, no tracking ·
@@ -427,6 +446,14 @@ function filterFailures(q) {{
       row.textContent.toLowerCase().includes(q) ? '' : 'none';
   }});
 }}
+document.querySelectorAll('.annotate-btn').forEach(btn => {{
+  btn.addEventListener('click', () =>
+    annotate(btn.dataset.caseId, btn.dataset.label, btn));
+}});
+document.getElementById('export-labels')
+  .addEventListener('click', exportLabels);
+document.getElementById('failure-search')
+  .addEventListener('input', e => filterFailures(e.target.value));
 </script></body></html>"""
 
 
@@ -439,13 +466,23 @@ def write_dashboard(runs: list[RunResult], path: str | Path,
 
 def serve_dashboard(runs: list[RunResult], port: int = 8765) -> None:
     """Serve the dashboard locally with the stdlib HTTP server."""
-    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     page = render_dashboard(runs).encode("utf-8")
 
     class Handler(BaseHTTPRequestHandler):
+        timeout = 30
+
         def do_GET(self):
+            host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
+            if host not in ("localhost", "127.0.0.1", "[::1]"):
+                self.send_response(403)
+                self.end_headers()
+                return
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Security-Policy",
+                             "default-src 'none'; style-src 'unsafe-inline'; "
+                             "script-src 'unsafe-inline'")
             self.end_headers()
             self.wfile.write(page)
 
@@ -453,4 +490,6 @@ def serve_dashboard(runs: list[RunResult], port: int = 8765) -> None:
             pass
 
     print(f"EvalForge dashboard at http://localhost:{port} (Ctrl+C to stop)")
-    HTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.daemon_threads = True
+    server.serve_forever()

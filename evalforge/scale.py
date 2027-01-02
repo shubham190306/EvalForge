@@ -8,13 +8,16 @@ needed to import or test this module.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
 import re
 import sqlite3
+import tempfile
 import threading
 import time
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
@@ -22,13 +25,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
-from .core import EvalCase, JudgeResult, RunResult, run_eval
+from .core import (EvalCase, JudgeResult, RunResult, run_eval,
+                   parse_judge_result, recompute_run_aggregates,
+                   _check_unique_case_ids, _case_pass_map,
+                   _judge_prompt_fields)
 
 
 # ---------------------------------------------------------- parallel runner
 class RateLimiter:
     """Thread-safe token-bucket rate limiter (requests per second)."""
     def __init__(self, rate_per_sec: float):
+        if not rate_per_sec or rate_per_sec <= 0:
+            raise ValueError("rate_per_sec must be > 0")
         self.rate = rate_per_sec
         self._tokens = rate_per_sec
         self._updated = time.monotonic()
@@ -49,34 +57,70 @@ class RateLimiter:
 
 
 class ResultCache:
-    """Cache target outputs by (model, input) hash. In-memory, optionally
-    persisted to a JSON file so CI reruns don't repay model calls."""
+    """Cache target outputs by (namespace, model, input) hash.
+
+    The namespace identifies WHAT produced the output — target identity,
+    provider, base URL, system prompt (audit E-M4). run_eval_parallel
+    derives one from the target callable when the caller does not pass
+    cache_namespace=...; that derived namespace is process-local, so a
+    file-persisted cache safely misses across processes instead of
+    replaying stale answers. For CI reuse across runs, pass a stable
+    cache_namespace describing provider+model+prompt version.
+
+    File writes are atomic (temp file + os.replace) and merge with
+    whatever is on disk, so concurrent writers cannot corrupt the file.
+    A corrupt cache file is disposable: it is treated as empty."""
     def __init__(self, path: Optional[str | Path] = None):
         self.path = Path(path) if path else None
         self._data: dict = {}
         self._lock = threading.Lock()
+        # Strong refs to targets whose identity feeds a cache namespace,
+        # so a freed target's id() cannot be reused by a different
+        # target while this cache lives (that would alias namespaces).
+        self._keepalive: list = []
         if self.path and self.path.exists():
-            self._data = json.loads(self.path.read_text(encoding="utf-8"))
+            self._data = self._load_file()
         self.hits = self.misses = 0
 
+    def _load_file(self) -> dict:
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
     @staticmethod
-    def key(model: str, text: str) -> str:
-        return hashlib.sha256(f"{model}\n{text}".encode()).hexdigest()
+    def key(model: str, text: str, namespace: str = "") -> str:
+        return hashlib.sha256(
+            f"{namespace}\n{model}\n{text}".encode()).hexdigest()
 
-    def get(self, model: str, text: str):
+    def get(self, model: str, text: str, namespace: str = ""):
         with self._lock:
-            value = self._data.get(self.key(model, text))
-            if value is None:
+            value = self._data.get(self.key(model, text, namespace))
+            if value is None or not isinstance(value, (dict, str)):
                 self.misses += 1
-            else:
-                self.hits += 1
-            return value
+                return None
+            self.hits += 1
+            return copy.deepcopy(value)
 
-    def put(self, model: str, text: str, value) -> None:
+    def put(self, model: str, text: str, value, namespace: str = "") -> None:
         with self._lock:
-            self._data[self.key(model, text)] = value
+            self._data[self.key(model, text, namespace)] = copy.deepcopy(value)
             if self.path:
-                self.path.write_text(json.dumps(self._data), encoding="utf-8")
+                merged = {**self._load_file(), **self._data}
+                self._data = merged
+                fd, tmp = tempfile.mkstemp(
+                    dir=str(self.path.parent), suffix=".tmp")
+                try:
+                    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                        fh.write(json.dumps(merged))
+                    os.replace(tmp, self.path)
+                except BaseException:
+                    try:
+                        os.unlink(tmp)
+                    except OSError:
+                        pass
+                    raise
 
 
 def run_eval_parallel(cases: list[EvalCase], target: Callable, judge=None,
@@ -85,16 +129,44 @@ def run_eval_parallel(cases: list[EvalCase], target: Callable, judge=None,
                       backoff_seconds: float = 0.5,
                       rate_per_sec: Optional[float] = None,
                       cache: Optional[ResultCache] = None,
+                      cache_namespace: Optional[str] = None,
                       **run_kwargs) -> RunResult:
     """Parallel target execution with retries/backoff, optional rate limit
     and caching. Case order and scoring are identical to run_eval; only
     target calls are parallelised. Failed-after-retries cases surface as
-    target_error failures, never silently dropped."""
+    target_error failures, never silently dropped, and every aggregate
+    is recomputed afterwards (audit E-C2).
+
+    cache_namespace identifies the target configuration (provider, base
+    URL, system prompt...) for cache keys; when omitted it is derived
+    from the target callable's identity, so two different targets with
+    the same model label can never share entries (audit E-M4)."""
+    if max_workers < 1:
+        raise ValueError("max_workers must be >= 1")
+    if retries < 0:
+        raise ValueError("retries must be >= 0")
+    if backoff_seconds < 0:
+        raise ValueError("backoff_seconds must be >= 0")
+    cases = list(cases)
+    _check_unique_case_ids(cases)
     limiter = RateLimiter(rate_per_sec) if rate_per_sec else None
+    if cache_namespace is not None:
+        namespace = cache_namespace
+    else:
+        # Target identity. The cache keeps a strong reference so this
+        # id() cannot be recycled by a different target while entries
+        # live. If one target object's behaviour changes between runs
+        # (new system prompt on the same callable), pass an explicit
+        # cache_namespace version instead.
+        namespace = (f"{getattr(target, '__module__', '?')}."
+                     f"{getattr(target, '__qualname__', type(target).__name__)}"
+                     f"#{id(target)}")
+        if cache is not None:
+            cache._keepalive.append(target)
 
     def call(case: EvalCase):
         if cache is not None:
-            cached = cache.get(model, case.input)
+            cached = cache.get(model, case.input, namespace)
             if cached is not None:
                 return case.id, cached
         last_error = None
@@ -111,7 +183,7 @@ def run_eval_parallel(cases: list[EvalCase], target: Callable, judge=None,
                     raw = {"output": "" if raw is None else str(raw),
                            "latency_ms": latency_ms}
                 if cache is not None:
-                    cache.put(model, case.input, raw)
+                    cache.put(model, case.input, raw, namespace)
                 return case.id, raw
             except Exception as exc:  # retry transient target failures
                 last_error = exc
@@ -126,20 +198,15 @@ def run_eval_parallel(cases: list[EvalCase], target: Callable, judge=None,
               if isinstance(raw, dict) and "_error" in raw}
     run = run_eval(cases, outputs=outputs, judge=judge, name=name,
                    model=model, **run_kwargs)
-    if errors:  # re-mark exhausted-retry cases as target errors
+    if errors:  # re-mark exhausted-retry cases as target errors, then
+        # recompute EVERY aggregate from the flipped cases (E-C2)
         for result in run.cases:
             if result.case_id in errors and "target_error" not in result.failure_types:
                 result.failure_types = [
                     f for f in result.failure_types if f != "missing_output"]
                 result.failure_types.append("target_error")
                 result.passed = False
-        run.passed_count = sum(c.passed for c in run.cases)
-        run.pass_rate = round(run.passed_count / run.total, 4) if run.total else 0.0
-        from collections import Counter
-        run.failure_taxonomy = dict(Counter(
-            f for c in run.cases for f in c.failure_types).most_common())
-        run.parameters["error_rate"] = round(len(errors) / run.total, 4) if run.total else 0.0
-        run.parameters["pass_rate"] = run.pass_rate
+        recompute_run_aggregates(run)
     if cache is not None:
         run.parameters["cache_hits"] = cache.hits
         run.parameters["cache_misses"] = cache.misses
@@ -149,7 +216,9 @@ def run_eval_parallel(cases: list[EvalCase], target: Callable, judge=None,
 # ---------------------------------------------------------- experiment tracking
 class RunStore:
     """SQLite run history: every run with dataset/model/prompt identity,
-    trend queries and regression alerts between consecutive runs."""
+    trend queries and regression alerts between consecutive runs.
+    Payloads store full model outputs (which may contain PII) in a
+    local, unencrypted SQLite file — treat the .db like the data in it."""
     def __init__(self, path: str | Path = "evalforge_runs.db"):
         self.path = str(path)
         with self._connect() as conn:
@@ -161,7 +230,13 @@ class RunStore:
                 tags TEXT, payload TEXT)""")
 
     def _connect(self):
-        return sqlite3.connect(self.path)
+        # WAL + busy timeout so concurrent writers queue instead of
+        # dying with 'database is locked' (audit E-m4)
+        conn = sqlite3.connect(self.path, timeout=5.0)
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=5000")
+        conn.execute("PRAGMA synchronous=NORMAL")
+        return conn
 
     def save_run(self, run: RunResult, tags: Optional[dict] = None) -> int:
         with self._connect() as conn:
@@ -176,6 +251,9 @@ class RunStore:
             return int(cursor.lastrowid)
 
     def list_runs(self, name: Optional[str] = None, limit: int = 50) -> list[dict]:
+        if limit < 1:
+            raise ValueError("limit must be >= 1 (SQLite LIMIT -1 means "
+                             "'everything', which is never intended here)")
         query = ("SELECT id,created_at,name,model,dataset_fingerprint,pass_rate,"
                  "critical_failures,total_cost FROM runs")
         params: tuple = ()
@@ -197,9 +275,11 @@ class RunStore:
             raise KeyError(f"no run with id {run_id}")
         return RunResult.from_dict(json.loads(row[0]))
 
-    def trend(self, name: str) -> list[dict]:
-        """Pass-rate history for one eval name, oldest first."""
-        runs = self.list_runs(name=name, limit=1000)
+    def trend(self, name: str, limit: int = 1000) -> list[dict]:
+        """Pass-rate history for one eval name, oldest first.
+        Returns at most the latest `limit` runs (raise it explicitly
+        for longer histories instead of silently truncating, E-m4)."""
+        runs = self.list_runs(name=name, limit=limit)
         return [{"id": r["id"], "created_at": r["created_at"],
                  "model": r["model"], "pass_rate": r["pass_rate"],
                  "dataset_fingerprint": r["dataset_fingerprint"]}
@@ -214,6 +294,17 @@ class RunStore:
         latest, previous = runs[0], runs[1]
         drop = round(previous["pass_rate"] - latest["pass_rate"], 4)
         new_critical = latest["critical_failures"] - previous["critical_failures"]
+        same_dataset = latest["dataset_fingerprint"] == previous["dataset_fingerprint"]
+        if not same_dataset:
+            # No alert across a dataset change (audit E-M10): the drop
+            # may be the new cases, not a regression.
+            return {"alert": False, "drop": drop,
+                    "new_critical_failures": new_critical,
+                    "comparable": False,
+                    "latest_run_id": latest["id"],
+                    "previous_run_id": previous["id"],
+                    "reasons": ["dataset changed between runs; regression "
+                                "comparison is not valid — re-baseline first"]}
         alert = drop > threshold or new_critical > 0
         reasons = []
         if drop > threshold:
@@ -221,9 +312,8 @@ class RunStore:
                            f"({previous['pass_rate']:.1%} -> {latest['pass_rate']:.1%})")
         if new_critical > 0:
             reasons.append(f"{new_critical} new critical failure(s)")
-        if latest["dataset_fingerprint"] != previous["dataset_fingerprint"]:
-            reasons.append("dataset changed between runs; comparison is indicative only")
         return {"alert": alert, "drop": drop, "new_critical_failures": new_critical,
+                "comparable": True,
                 "latest_run_id": latest["id"], "previous_run_id": previous["id"],
                 "reasons": reasons or ["no regression beyond threshold"]}
 
@@ -231,6 +321,8 @@ class RunStore:
 # ---------------------------------------------------------- dataset versioning
 def dataset_diff(old: list[EvalCase], new: list[EvalCase]) -> dict:
     """What changed between two golden-dataset versions, field by field."""
+    _check_unique_case_ids(old)
+    _check_unique_case_ids(new)
     old_by_id = {c.id: c for c in old}
     new_by_id = {c.id: c for c in new}
     changed = {}
@@ -248,13 +340,15 @@ def dataset_diff(old: list[EvalCase], new: list[EvalCase]) -> dict:
 
 def flipped_cases(old_run: RunResult, new_run: RunResult) -> dict:
     """Cases whose pass/fail flipped between two runs."""
-    old = {c.case_id: c.passed for c in old_run.cases}
-    new = {c.case_id: c.passed for c in new_run.cases}
+    old = _case_pass_map(old_run)
+    new = _case_pass_map(new_run)
     shared = sorted(set(old) & set(new))
+    same_dataset = old_run.dataset_fingerprint == new_run.dataset_fingerprint
     return {"regressions": [i for i in shared if old[i] and not new[i]],
             "improvements": [i for i in shared if new[i] and not old[i]],
             "stable_pass": sum(1 for i in shared if old[i] and new[i]),
-            "stable_fail": sum(1 for i in shared if not old[i] and not new[i])}
+            "stable_fail": sum(1 for i in shared if not old[i] and not new[i]),
+            "same_dataset": same_dataset, "comparable": same_dataset}
 
 
 # ---------------------------------------------------------- tracing import/export
@@ -305,9 +399,11 @@ def import_traces(path: str | Path) -> list[dict]:
 
 
 def traces_to_cases(events: list[dict], category: str = "production") -> list[EvalCase]:
-    return [EvalCase(id=e["id"], input=e["input"], category=category,
-                     source="logs", metadata=e.get("metadata", {}))
-            for e in events]
+    cases = [EvalCase(id=e["id"], input=e["input"], category=category,
+                      source="logs", metadata=e.get("metadata", {}))
+             for e in events]
+    _check_unique_case_ids(cases)
+    return cases
 
 
 def export_run_jsonl(run: RunResult, path: str | Path) -> None:
@@ -343,13 +439,10 @@ def _http_json(url: str, headers: dict, payload: dict) -> dict:
 
 
 def _parse_judge_text(text: str, threshold: float, judge_name: str) -> JudgeResult:
+    # Same validated parser as LLMJudge (audit E-M2): malformed or
+    # out-of-range scores fail closed, never clamp into a pass.
     try:
-        data = json.loads(re.search(r"\{.*\}", text, re.DOTALL).group(0))
-        score = max(0.0, min(1.0, float(data["score"])))
-        return JudgeResult(round(score, 4), score >= threshold,
-                           data.get("dimensions", {}),
-                           str(data.get("rationale", "")),
-                           float(data.get("confidence", 0.8)), judge_name)
+        return parse_judge_result(text, threshold, judge_name)
     except Exception as exc:
         return JudgeResult(0.0, False, {}, f"judge parse error: {exc}", 0.0, judge_name)
 
@@ -359,6 +452,8 @@ class _ProviderJudge:
     name = "provider-judge"
 
     def __init__(self, threshold: float = 0.7, sanitize: bool = True):
+        if not 0.0 <= threshold <= 1.0:
+            raise ValueError("threshold must be in [0, 1]")
         self.threshold, self.sanitize = threshold, sanitize
 
     def _complete(self, prompt: str) -> str:
@@ -368,17 +463,15 @@ class _ProviderJudge:
               prompt_name: str = "pointwise_rubric") -> JudgeResult:
         from .prompts import render_prompt
         if self.sanitize:
-            from .credibility import sanitize_for_judge
-            safe = sanitize_for_judge(output)
-            if safe["injection_attempts"]:
+            from .credibility import detect_injection
+            injections = detect_injection(output)
+            if injections:
                 return JudgeResult(0.0, False, {"safety": 0.0},
-                                   f"prompt-injection attempt in output: {safe['injection_attempts']}",
+                                   f"prompt-injection attempt in output: {injections}",
                                    1.0, self.name)
-            output = safe["text"]
-        prompt = render_prompt(prompt_name, input=case.input,
-                               expected=case.expected or "(none)",
-                               rubric=json.dumps(case.rubric), output=output,
-                               context=case.metadata.get("context", ""))
+        prompt = render_prompt(prompt_name,
+                               **_judge_prompt_fields(case, output,
+                                                      self.sanitize))
         try:
             return _parse_judge_text(self._complete(prompt), self.threshold, self.name)
         except Exception as exc:
@@ -414,7 +507,8 @@ class GeminiJudge(_ProviderJudge):
 
     def _complete(self, prompt: str) -> str:
         resp = self.transport(
-            f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{urllib.parse.quote(self.model, safe='')}:generateContent",
             {"x-goog-api-key": self.api_key},
             {"contents": [{"parts": [{"text": prompt}]}],
              "generationConfig": {"temperature": 0}})

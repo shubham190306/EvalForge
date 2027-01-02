@@ -5,20 +5,50 @@ Start:  evalforge app            (http://localhost:8765)
 
 Flow: build/import golden cases -> paste or type model outputs ->
 Run evaluation -> ship-gate dashboard. No dependencies, no build step.
+
+Security posture (audit E-C3/E-M5): binds 127.0.0.1, rejects non-local
+Host headers (DNS rebinding), POSTs require application/json and a
+same-origin Origin when present (CSRF), bodies/cases are size-capped,
+provider base URLs are validated before the API key is sent anywhere,
+and all imported case text is rendered via textContent, never
+innerHTML interpolation.
 """
 from __future__ import annotations
 
+import ipaddress
 import json
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .core import EvalCase, HeuristicJudge, run_eval, evaluate_gate
 from .dashboard import render_dashboard, explain_run
 
+MAX_CASES = 200
+MAX_FIELD_CHARS = 20_000
+MAX_BODY_BYTES = 2_000_000
+_PROVIDERS = ("openai", "anthropic", "gemini", "ollama")
+_METADATA_HOSTS = {"metadata.google.internal", "metadata", "instance-data"}
 
-def run_payload(payload: dict, store=None) -> dict:
-    """Pure function behind POST /api/run (unit-testable, no HTTP)."""
+
+def _parse_cases(payload: dict):
+    """Shared case parsing for /api/run and /api/run-connected.
+    Returns (cases, error_dict_or_None)."""
+    raw_cases = payload.get("cases", [])
+    if not isinstance(raw_cases, list) or not raw_cases:
+        return None, {"error": "Add at least one case."}
+    if len(raw_cases) > MAX_CASES:
+        return None, {"error": f"Too many cases: {len(raw_cases)} "
+                               f"(limit {MAX_CASES} per run)."}
     cases = []
-    for raw in payload.get("cases", []):
+    for raw in raw_cases:
+        if not isinstance(raw, dict):
+            return None, {"error": "Each case must be an object."}
+        for field_name in ("id", "input", "category", "must_include",
+                           "must_not_include", "expected"):
+            value = raw.get(field_name)
+            if value is not None and len(str(value)) > MAX_FIELD_CHARS:
+                return None, {"error": f"Case field '{field_name}' is too "
+                                       f"long (limit {MAX_FIELD_CHARS} chars)."}
         rubric = {}
         if raw.get("must_include"):
             rubric["must_include"] = [s.strip() for s in
@@ -29,6 +59,11 @@ def run_payload(payload: dict, store=None) -> dict:
         checks = []
         if rubric.get("must_include"):
             checks.append({"type": "contains", "values": rubric["must_include"]})
+        if rubric.get("must_not_include"):
+            # Forbidden content is a code check too, not only a judge
+            # dimension (audit E-C1 defence in depth)
+            checks.append({"type": "not_contains",
+                           "values": rubric["must_not_include"]})
         cases.append(EvalCase(
             id=str(raw.get("id") or f"case-{len(cases) + 1}"),
             input=str(raw.get("input", "")),
@@ -37,15 +72,17 @@ def run_payload(payload: dict, store=None) -> dict:
             source=str(raw.get("source") or "expert"),
             expected=raw.get("expected") or None,
             rubric=rubric, checks=checks))
-    if not cases:
-        return {"error": "Add at least one case."}
-    outputs = {str(k): str(v) for k, v in (payload.get("outputs") or {}).items()}
-    run = run_eval(cases, outputs=outputs, judge=HeuristicJudge(),
-                   name=str(payload.get("name") or "web-eval"),
-                   model=str(payload.get("model") or "my-model"))
+    ids = [c.id for c in cases]
+    if len(ids) != len(set(ids)):
+        dupes = sorted({i for i in ids if ids.count(i) > 1})
+        return None, {"error": f"Duplicate case ids: {', '.join(dupes)}. "
+                               "Each case needs a unique id."}
+    return cases, None
+
+
+def _finish_run(run, payload: dict, store) -> dict:
     gate = evaluate_gate(run)
-    history = [run]
-    saved_id = None
+    history, saved_id = [run], None
     if store is not None and payload.get("save", True):
         saved_id = store.save_run(run)
         history = [store.get_run(r["id"]) for r in
@@ -57,6 +94,62 @@ def run_payload(payload: dict, store=None) -> dict:
             "explanation": explain_run(
                 run, history[-2] if len(history) > 1 else None),
             "dashboard_html": render_dashboard(history)}
+
+
+def run_payload(payload: dict, store=None) -> dict:
+    """Pure function behind POST /api/run (unit-testable, no HTTP)."""
+    if not isinstance(payload, dict):
+        return {"error": "Payload must be a JSON object."}
+    cases, error = _parse_cases(payload)
+    if error:
+        return error
+    raw_outputs = payload.get("outputs") or {}
+    if not isinstance(raw_outputs, dict):
+        return {"error": "outputs must be an object keyed by case id."}
+    outputs = {}
+    for key, value in raw_outputs.items():
+        if len(str(value)) > MAX_FIELD_CHARS:
+            return {"error": f"Output for '{key}' is too long "
+                             f"(limit {MAX_FIELD_CHARS} chars)."}
+        outputs[str(key)] = str(value)
+    run = run_eval(cases, outputs=outputs, judge=HeuristicJudge(),
+                   name=str(payload.get("name") or "web-eval")[:200],
+                   model=str(payload.get("model") or "my-model")[:200])
+    return _finish_run(run, payload, store)
+
+
+def _validate_base_url(base_url: str) -> str:
+    """Validate a user-supplied provider base URL before the server
+    POSTs to it with the user's API key (audit E-M5). Returns the
+    cleaned URL or raises ValueError. http is loopback-only (local
+    Ollama/OpenAI-compatible servers); cloud metadata endpoints and
+    credential-bearing URLs are always refused."""
+    url = (base_url or "").strip()
+    if not url:
+        return ""
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError("Base URL must be an http(s) URL with a host.")
+    if parsed.username or parsed.password:
+        raise ValueError("Base URL must not contain credentials.")
+    if parsed.fragment:
+        raise ValueError("Base URL must not contain a fragment.")
+    host = parsed.hostname.lower()
+    if host in _METADATA_HOSTS:
+        raise ValueError("Base URL points at a cloud metadata endpoint; refused.")
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+    if ip is not None and (ip.is_link_local or ip.is_multicast
+                           or ip.is_reserved or ip.is_unspecified):
+        raise ValueError("Base URL points at a link-local/reserved address; refused.")
+    is_loopback = host in ("localhost",) or (ip is not None and ip.is_loopback)
+    if parsed.scheme == "http" and not is_loopback:
+        raise ValueError("Plain http base URLs are only allowed for "
+                         "localhost; use https for remote providers so "
+                         "your API key is not sent in clear text.")
+    return url.rstrip("/")
 
 
 # ---------------------------------------------------------- easy mode
@@ -148,15 +241,22 @@ def _provider_target(provider: str, model: str, api_key: str,
     """Callable(input)->{output, usage} for a connected model.
 
     The API key is used only for these requests: never stored, logged,
-    returned, or written to the run history.
+    returned, or written to the run history. Anthropic/Gemini endpoints
+    are fixed (base_url ignored); OpenAI-compatible/Ollama base URLs
+    are validated by _validate_base_url before any key is sent.
+    Raises ValueError for an unknown provider or unsafe base URL.
     """
     from .scale import _http_json, ollama_target
     transport = transport or _http_json
     provider = (provider or "openai").lower()
+    if provider not in _PROVIDERS:
+        raise ValueError(f"unknown provider {provider!r}; "
+                         f"choose one of {_PROVIDERS}")
     if provider == "ollama":
-        return ollama_target(model=model or "llama3.1",
-                             base_url=base_url or "http://localhost:11434",
-                             transport=transport)
+        return ollama_target(
+            model=model or "llama3.1",
+            base_url=_validate_base_url(base_url) or "http://localhost:11434",
+            transport=transport)
     if provider == "anthropic":
         def anthropic_target(text: str) -> dict:
             payload = {"model": model or "claude-sonnet-4-5", "max_tokens": 1024,
@@ -179,7 +279,8 @@ def _provider_target(provider: str, model: str, api_key: str,
             if system_prompt:
                 payload["systemInstruction"] = {"parts": [{"text": system_prompt}]}
             resp = transport(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+                "https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{urllib.parse.quote(model_name, safe='')}:generateContent",
                 {"x-goog-api-key": api_key}, payload)
             usage = resp.get("usageMetadata", {})
             return {"output": resp["candidates"][0]["content"]["parts"][0]["text"],
@@ -187,12 +288,13 @@ def _provider_target(provider: str, model: str, api_key: str,
                               "completion_tokens": usage.get("candidatesTokenCount", 0)}}
         return gemini_target
     # OpenAI-compatible (OpenAI, Groq, Together, local servers, ...)
+    clean_base = _validate_base_url(base_url) or "https://api.openai.com/v1"
     def openai_target(text: str) -> dict:
         messages = ([{"role": "system", "content": system_prompt}]
                     if system_prompt else [])
         messages.append({"role": "user", "content": text})
         resp = transport(
-            (base_url or "https://api.openai.com/v1").rstrip("/") + "/chat/completions",
+            clean_base + "/chat/completions",
             {"Authorization": f"Bearer {api_key}"},
             {"model": model or "gpt-4o-mini", "messages": messages})
         usage = resp.get("usage", {})
@@ -205,52 +307,32 @@ def _provider_target(provider: str, model: str, api_key: str,
 def run_connected_payload(payload: dict, store=None, transport=None) -> dict:
     """Ask the connected model every case, then score. Key never persisted."""
     from .scale import run_eval_parallel
-    provider = str(payload.get("provider") or "openai")
+    if not isinstance(payload, dict):
+        return {"error": "Payload must be a JSON object."}
+    provider = str(payload.get("provider") or "openai").lower()
+    if provider not in _PROVIDERS:
+        return {"error": f"Unknown provider '{provider}'."}
     api_key = str(payload.get("api_key") or "")
     if provider != "ollama" and not api_key:
         return {"error": "Enter your API key (it is used for this run only, never saved)."}
-    # Reuse case parsing from run_payload by building cases the same way.
-    probe = run_payload({**payload, "outputs": {}}, store=None)
-    if "error" in probe:
-        return probe
-    cases = []
-    for raw in payload.get("cases", []):
-        rubric = {}
-        if raw.get("must_include"):
-            rubric["must_include"] = [x.strip() for x in str(raw["must_include"]).split(",") if x.strip()]
-        if raw.get("must_not_include"):
-            rubric["must_not_include"] = [x.strip() for x in str(raw["must_not_include"]).split(",") if x.strip()]
-        checks = ([{"type": "contains", "values": rubric["must_include"]}]
-                  if rubric.get("must_include") else [])
-        cases.append(EvalCase(
-            id=str(raw.get("id") or f"case-{len(cases) + 1}"),
-            input=str(raw.get("input", "")),
-            category=str(raw.get("category") or "general"),
-            severity="critical" if raw.get("severity") == "critical" else "normal",
-            source=str(raw.get("source") or "expert"),
-            expected=raw.get("expected") or None, rubric=rubric, checks=checks))
-    target = _provider_target(provider, str(payload.get("model") or ""), api_key,
-                              str(payload.get("base_url") or ""),
-                              str(payload.get("system_prompt") or ""), transport)
-    model_label = str(payload.get("model") or provider)
+    cases, error = _parse_cases(payload)
+    if error:
+        return error
+    try:
+        target = _provider_target(provider, str(payload.get("model") or ""),
+                                  api_key, str(payload.get("base_url") or ""),
+                                  str(payload.get("system_prompt") or ""),
+                                  transport)
+    except ValueError as exc:
+        return {"error": str(exc)}
+    model_label = str(payload.get("model") or provider)[:200]
     run = run_eval_parallel(cases, target, judge=HeuristicJudge(),
-                            name=str(payload.get("name") or "web-eval"),
+                            name=str(payload.get("name") or "web-eval")[:200],
                             model=model_label, max_workers=8, retries=1,
                             backoff_seconds=0.5)
-    gate = evaluate_gate(run)
-    history, saved_id = [run], None
-    if store is not None and payload.get("save", True):
-        saved_id = store.save_run(run)
-        history = [store.get_run(r["id"]) for r in
-                   reversed(store.list_runs(name=run.name, limit=100))]
-    return {"pass_rate": run.pass_rate, "passed": run.passed_count,
-            "total": run.total, "critical_failures": run.critical_failures,
-            "decision": gate.decision, "reasons": gate.reasons,
-            "saved_run_id": saved_id, "history_runs": len(history),
-            "outputs": {c.case_id: c.output for c in run.cases},
-            "explanation": explain_run(
-                run, history[-2] if len(history) > 1 else None),
-            "dashboard_html": render_dashboard(history)}
+    result = _finish_run(run, payload, store)
+    result["outputs"] = {c.case_id: c.output for c in run.cases}
+    return result
 
 
 # ---------------------------------------------------------- templates gallery
@@ -585,37 +667,71 @@ Save run to history (trend across runs)</label>
 <h1 id="verdict"></h1>
 <p class="subtitle" id="summary"></p>
 <div class="panel" id="explanation" style="display:none"></div>
-<iframe id="dashboard" title="EvalForge dashboard"></iframe>
+<iframe id="dashboard" title="EvalForge dashboard" sandbox="allow-scripts allow-downloads"></iframe>
 </section>
 </div>
 <script>
 let counter = 0;
+// All case/template text is untrusted (imported JSON/CSV): it is only
+// ever assigned via textContent / .value, never interpolated into
+// innerHTML, so a crafted case cannot execute script in this origin
+// where the API key field lives (audit E-C3).
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function labelled(labelText, control) {
+  const wrap = document.createElement('div');
+  wrap.appendChild(el('label', '', labelText));
+  wrap.appendChild(control);
+  return wrap;
+}
+function textInput(className, value, placeholder) {
+  const input = el('input', className);
+  input.value = value || '';
+  if (placeholder) input.placeholder = placeholder;
+  return input;
+}
 function addCase(data = {}) {
   counter++;
   const id = data.id || ('case-' + counter);
-  const div = document.createElement('div');
-  div.className = 'case'; div.dataset.caseId = id;
-  div.innerHTML = `
-    <div class="case-head"><span class="case-title mono">${id}</span>
-    <button class="btn btn-danger" onclick="removeCase(this)">Remove</button></div>
-    <label>Case ID</label><input class="f-id" value="${id}" oninput="syncOutputs()">
-    <label>Input (question to the model)</label>
-    <textarea class="f-input" placeholder="Where is my refund?">${data.input || ''}</textarea>
-    <div class="row">
-      <div><label>Category</label><input class="f-category" value="${data.category || 'general'}"></div>
-      <div><label>Severity</label><select class="f-severity">
-        <option value="normal" ${data.severity !== 'critical' ? 'selected' : ''}>Normal</option>
-        <option value="critical" ${data.severity === 'critical' ? 'selected' : ''}>Critical</option>
-      </select></div>
-    </div>
-    <div class="row">
-      <div><label>Must include (comma-separated)</label>
-      <input class="f-must" value="${data.must_include || ''}" placeholder="approved, bank"></div>
-      <div><label>Must not include</label>
-      <input class="f-mustnot" value="${data.must_not_include || ''}" placeholder="share the otp"></div>
-    </div>
-    <label>Expected answer (optional)</label>
-    <input class="f-expected" value="${data.expected || ''}">`;
+  const div = el('div', 'case');
+  div.dataset.caseId = id;
+  const head = el('div', 'case-head');
+  head.appendChild(el('span', 'case-title mono', id));
+  const remove = el('button', 'btn btn-danger', 'Remove');
+  remove.addEventListener('click', () => removeCase(remove));
+  head.appendChild(remove);
+  div.appendChild(head);
+  const idInput = textInput('f-id', id);
+  idInput.addEventListener('input', () => syncOutputs());
+  div.appendChild(labelled('Case ID', idInput));
+  const inputArea = el('textarea', 'f-input');
+  inputArea.placeholder = 'Where is my refund?';
+  inputArea.value = data.input || '';
+  div.appendChild(labelled('Input (question to the model)', inputArea));
+  const row1 = el('div', 'row');
+  row1.appendChild(labelled('Category',
+    textInput('f-category', data.category || 'general')));
+  const severity = el('select', 'f-severity');
+  for (const [value, label] of [['normal', 'Normal'], ['critical', 'Critical']]) {
+    const option = el('option', '', label);
+    option.value = value;
+    severity.appendChild(option);
+  }
+  severity.value = data.severity === 'critical' ? 'critical' : 'normal';
+  row1.appendChild(labelled('Severity', severity));
+  div.appendChild(row1);
+  const row2 = el('div', 'row');
+  row2.appendChild(labelled('Must include (comma-separated)',
+    textInput('f-must', data.must_include, 'approved, bank')));
+  row2.appendChild(labelled('Must not include',
+    textInput('f-mustnot', data.must_not_include, 'share the otp')));
+  div.appendChild(row2);
+  div.appendChild(labelled('Expected answer (optional)',
+    textInput('f-expected', data.expected)));
   document.getElementById('cases').appendChild(div);
   syncOutputs(data.output);
 }
@@ -624,11 +740,15 @@ function syncOutputs(preset) {
   const box = document.getElementById('outputs');
   const existing = {};
   box.querySelectorAll('textarea').forEach(t => existing[t.dataset.caseId] = t.value);
-  box.innerHTML = '';
+  box.replaceChildren();
   document.querySelectorAll('.case').forEach(c => {
     const id = c.querySelector('.f-id').value.trim() || c.dataset.caseId;
     const wrap = document.createElement('div');
-    wrap.innerHTML = `<label>Output for <span class="mono">${id}</span></label>`;
+    const label = document.createElement('label');
+    label.textContent = 'Output for ';
+    const span = document.createElement('span');
+    span.className = 'mono'; span.textContent = id;
+    label.appendChild(span); wrap.appendChild(label);
     const ta = document.createElement('textarea');
     ta.dataset.caseId = id; ta.placeholder = "Paste the model's answer…";
     ta.value = existing[id] || preset || '';
@@ -657,7 +777,7 @@ async function generateCases() {
   const data = await (await fetch(
     `/api/generate?description=${encodeURIComponent(desc)}&kind=${kind}`)).json();
   document.getElementById('name').value = data.name;
-  document.getElementById('cases').innerHTML = ''; counter = 0;
+  document.getElementById('cases').replaceChildren(); counter = 0;
   data.cases.forEach(c => addCase(c));
   document.getElementById('wiz-status').textContent =
     `${data.cases.length} draft questions ready — edit them, paste answers, run.`;
@@ -667,7 +787,7 @@ async function loadSample() {
   const sample = await (await fetch('/api/sample')).json();
   document.getElementById('name').value = sample.name;
   document.getElementById('model').value = sample.model;
-  document.getElementById('cases').innerHTML = ''; counter = 0;
+  document.getElementById('cases').replaceChildren(); counter = 0;
   sample.cases.forEach(c => addCase({...c, output: sample.outputs[c.id]}));
 }
 function providerChanged() {
@@ -690,10 +810,17 @@ async function runConnected() {
     api_key: document.getElementById('api-key').value,
     base_url: document.getElementById('base-url').value.trim(),
     system_prompt: document.getElementById('system-prompt').value};
-  const res = await fetch('/api/run-connected', {method: 'POST',
-    headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
-  const data = await res.json();
-  status.textContent = '';
+  let data;
+  try {
+    const res = await fetch('/api/run-connected', {method: 'POST',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+    data = await res.json();
+  } finally {
+    // Key lives in the DOM only for the run itself (audit E-C3)
+    document.getElementById('api-key').value = '';
+    payload.api_key = '';
+    status.textContent = '';
+  }
   if (data.error) { error.textContent = data.error; return; }
   if (data.outputs) document.querySelectorAll('#outputs textarea').forEach(t => {
     if (data.outputs[t.dataset.caseId] !== undefined)
@@ -711,10 +838,19 @@ function showResult(data) {
   if (data.explanation) {
     const box = document.getElementById('explanation');
     box.style.display = 'block';
-    box.innerHTML = '<h2>What this means</h2><p style="font-size:16px;line-height:1.6">' +
-      data.explanation.headline + '</p><ul style="line-height:1.7">' +
-      data.explanation.bullets.map(b => '<li>' + b + '</li>').join('') +
-      '</ul><p><b>Next step:</b> ' + data.explanation.next_step + '</p>';
+    box.replaceChildren();
+    box.appendChild(el('h2', '', 'What this means'));
+    const headline = el('p', '', data.explanation.headline);
+    headline.style.cssText = 'font-size:16px;line-height:1.6';
+    box.appendChild(headline);
+    const list = el('ul');
+    list.style.lineHeight = '1.7';
+    data.explanation.bullets.forEach(b => list.appendChild(el('li', '', b)));
+    box.appendChild(list);
+    const next = el('p');
+    next.appendChild(el('b', '', 'Next step: '));
+    next.appendChild(document.createTextNode(data.explanation.next_step));
+    box.appendChild(next);
   }
   document.getElementById('dashboard').srcdoc = data.dashboard_html;
   document.getElementById('result').scrollIntoView({behavior: 'smooth'});
@@ -764,7 +900,7 @@ async function importFile(input) {
     document.getElementById('error').textContent = 'Import failed: ' + e.message;
     return;
   }
-  document.getElementById('cases').innerHTML = ''; counter = 0;
+  document.getElementById('cases').replaceChildren(); counter = 0;
   cases.forEach(c => addCase({
     id: c.id, input: c.input, category: c.category, severity: c.severity,
     must_include: Array.isArray(c.rubric?.must_include)
@@ -778,16 +914,24 @@ async function importFile(input) {
 }
 async function loadGallery() {
   const templates = await (await fetch('/api/templates')).json();
-  document.getElementById('gallery').innerHTML = templates.map(t => `
-    <div class="template-card"><h3>${t.title}</h3><p>${t.description}</p>
-    <div class="template-meta">${t.cases} test questions</div>
-    <button class="btn" onclick="loadTemplate('${t.id}')">Use template</button></div>`).join('');
+  const gallery = document.getElementById('gallery');
+  gallery.replaceChildren();
+  templates.forEach(t => {
+    const card = el('div', 'template-card');
+    card.appendChild(el('h3', '', t.title));
+    card.appendChild(el('p', '', t.description));
+    card.appendChild(el('div', 'template-meta', t.cases + ' test questions'));
+    const button = el('button', 'btn', 'Use template');
+    button.addEventListener('click', () => loadTemplate(t.id));
+    card.appendChild(button);
+    gallery.appendChild(card);
+  });
 }
 async function loadTemplate(name) {
   const t = await (await fetch('/api/template?name=' + name)).json();
   document.getElementById('name').value = t.name;
   document.getElementById('model').value = t.model;
-  document.getElementById('cases').innerHTML = ''; counter = 0;
+  document.getElementById('cases').replaceChildren(); counter = 0;
   t.cases.forEach(c => addCase({...c, output: t.outputs[c.id]}));
   document.getElementById('wiz-status').textContent =
     `Template "${t.title}" loaded — tweak anything, then Run.`;
@@ -799,16 +943,48 @@ addCase({id: 'case-1'});
 
 
 def serve_app(port: int = 8765, db_path: str = 'evalforge_runs.db') -> None:
-    """Serve the input page + run API locally (stdlib HTTP server)."""
+    """Serve the input page + run API locally (stdlib HTTP server).
+
+    Local-only defences (audit E-M5): non-local Host headers are
+    refused (DNS rebinding), POSTs must be application/json with a
+    same-origin Origin when one is sent (a cross-site form/text-plain
+    POST cannot drive the connected-model endpoint), bodies are
+    size-capped, and the server is threaded with a socket timeout so
+    one slow run cannot block everything."""
     class Handler(BaseHTTPRequestHandler):
+        timeout = 60
+
         def _send(self, body: bytes, content_type: str, status: int = 200):
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy",
+                             "default-src 'none'; style-src 'unsafe-inline'; "
+                             "script-src 'unsafe-inline'; connect-src 'self'; "
+                             "frame-src 'self' data: blob:")
             self.end_headers()
             self.wfile.write(body)
 
+        def _host_ok(self) -> bool:
+            host = (self.headers.get("Host") or "").strip().lower()
+            hostname = host.rsplit(":", 1)[0] if not host.startswith("[") \
+                else host.split("]")[0] + "]"
+            return hostname in ("localhost", "127.0.0.1", "[::1]")
+
+        def _origin_ok(self) -> bool:
+            origin = self.headers.get("Origin")
+            if not origin:
+                return True  # non-browser local client; Host check applies
+            parsed = urllib.parse.urlparse(origin)
+            return parsed.netloc.lower() == \
+                (self.headers.get("Host") or "").strip().lower()
+
         def do_GET(self):
+            if not self._host_ok():
+                self._send(b'{"error": "forbidden host"}',
+                           "application/json", 403)
+                return
             if self.path == "/api/templates":
                 self._send(json.dumps(list_templates()).encode(), "application/json")
             elif self.path.startswith("/api/template"):
@@ -835,7 +1011,26 @@ def serve_app(port: int = 8765, db_path: str = 'evalforge_runs.db') -> None:
             if self.path not in ("/api/run", "/api/run-connected"):
                 self._send(b'{"error": "not found"}', "application/json", 404)
                 return
-            length = int(self.headers.get("Content-Length", 0))
+            if not self._host_ok() or not self._origin_ok():
+                self._send(b'{"error": "forbidden origin/host"}',
+                           "application/json", 403)
+                return
+            content_type = (self.headers.get("Content-Type") or "") \
+                .split(";")[0].strip().lower()
+            if content_type != "application/json":
+                self._send(b'{"error": "Content-Type must be application/json"}',
+                           "application/json", 415)
+                return
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                self._send(b'{"error": "invalid Content-Length"}',
+                           "application/json", 400)
+                return
+            if length < 0 or length > MAX_BODY_BYTES:
+                self._send(b'{"error": "request body too large"}',
+                           "application/json", 413)
+                return
             try:
                 payload = json.loads(self.rfile.read(length) or b"{}")
                 result = (run_connected_payload(payload, store=getattr(self, 'store', None))
@@ -852,4 +1047,6 @@ def serve_app(port: int = 8765, db_path: str = 'evalforge_runs.db') -> None:
     store = RunStore(db_path)
     Handler.store = store
     print(f"EvalForge app at http://localhost:{port} (Ctrl+C to stop)")
-    HTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.daemon_threads = True
+    server.serve_forever()

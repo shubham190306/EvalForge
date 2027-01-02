@@ -8,6 +8,12 @@
   python -m evalforge demo
 
 `run` exits 1 when the ship gate says NO-SHIP, so it can gate CI.
+Exit codes: 0 = ok/SHIP, 1 = gate/regression failure, 2 = usage or
+input error (missing file, bad dataset, invalid comparison) — so CI
+logs can tell 'model regressed' from 'command was wrong' (audit E-m3).
+`compare` exits 1 on a >2pt regression, 2 across different datasets;
+`history` exits 1 when the regression alert fires; `stats --strict`
+exits 1 when coverage warnings exist.
 """
 from __future__ import annotations
 
@@ -30,11 +36,21 @@ def _judge(kind: str):
 
 
 def main(argv=None) -> int:
+    try:
+        return _main(argv)
+    except (ValueError, KeyError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+def _main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="evalforge", description="AI evaluation harness")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("stats", help="audit golden-dataset coverage")
     p.add_argument("--dataset", required=True)
+    p.add_argument("--strict", action="store_true",
+                   help="exit 1 when coverage warnings exist")
 
     p = sub.add_parser("run", help="run offline evals and apply the ship gate")
     p.add_argument("--dataset", required=True)
@@ -44,6 +60,8 @@ def main(argv=None) -> int:
     p.add_argument("--cost-per-1k", type=float, default=0.0)
     p.add_argument("--judge", choices=["heuristic", "llm", "none"], default="heuristic")
     p.add_argument("--min-pass-rate", type=float, default=0.85)
+    p.add_argument("--min-cases", type=int, default=1,
+                   help="evidence floor: minimum cases for SHIP")
     p.add_argument("--baseline", help="saved run JSON for regression check")
     p.add_argument("--report", help="write markdown report here")
     p.add_argument("--html", help="write HTML report here")
@@ -98,12 +116,15 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     if args.cmd == "stats":
-        print(json.dumps(dataset_stats(load_dataset(args.dataset)), indent=2))
-        return 0
+        stats = dataset_stats(load_dataset(args.dataset))
+        print(json.dumps(stats, indent=2))
+        return 1 if args.strict and stats["warnings"] else 0
     if args.cmd == "compare":
         result = compare_runs(RunResult.load(args.baseline), RunResult.load(args.candidate))
         print(json.dumps(result, indent=2))
-        return 0
+        if not result["comparable"]:
+            return 2
+        return 1 if result["pass_rate_delta"] < -0.02 else 0
     if args.cmd == "prompts":
         from .prompts import PROMPTS, list_prompts
         if args.show:
@@ -166,7 +187,9 @@ def main(argv=None) -> int:
         print(json.dumps(store.list_runs(name=args.name), indent=2))
         if args.name:
             print("trend:", json.dumps(store.trend(args.name)))
-            print("regression alert:", json.dumps(store.regression_alert(args.name)))
+            alert = store.regression_alert(args.name)
+            print("regression alert:", json.dumps(alert))
+            return 1 if alert["alert"] else 0
         return 0
     if args.cmd == "diff":
         from .scale import dataset_diff
@@ -209,7 +232,8 @@ def main(argv=None) -> int:
     run = run_eval(cases, outputs=outputs, judge=_judge(args.judge), name=args.name,
                    model=args.model, cost_per_1k_tokens=args.cost_per_1k)
     baseline = RunResult.load(args.baseline) if args.baseline else None
-    gate = evaluate_gate(run, GateConfig(min_pass_rate=args.min_pass_rate), baseline)
+    gate = evaluate_gate(run, GateConfig(min_pass_rate=args.min_pass_rate,
+                                         min_cases=args.min_cases), baseline)
     comparison = compare_runs(baseline, run) if baseline else None
     print(markdown_report(run, gate, comparison))
     if args.report:
